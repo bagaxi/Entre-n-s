@@ -152,6 +152,14 @@ textarea:focus {
   border-bottom-color: var(--dourado);
 }
 
+/* Nos campos de texto, a linha dourada de baixo já mostra o foco;
+   sem isto o contorno de teclado desenhava uma caixa em volta do campo */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
 /* Impede o navegador de pintar o campo de azul/branco ao autopreencher */
 input:-webkit-autofill,
 input:-webkit-autofill:focus {
@@ -425,7 +433,7 @@ input:-webkit-autofill:focus {
 
 .grade-cards {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
 }
 
@@ -475,11 +483,6 @@ input:-webkit-autofill:focus {
 @media (max-width: 900px) {
   .grade-cards {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  /* O quinto card ocupa a linha inteira, para ficar simétrico */
-  .card-nav:last-child {
-    grid-column: 1 / -1;
   }
 }
 
@@ -930,135 +933,6 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* =====================================================
-   CÁPSULA DO TEMPO (CARTAS)
-   ===================================================== */
-.cartas-grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.carta-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 24px;
-  text-align: left;
-  background: var(--fundo-2);
-  border: 1px solid var(--linha);
-  border-radius: var(--raio);
-  color: var(--texto);
-  cursor: pointer;
-  animation: aparecer 0.6s ease both;
-  transition: border-color 0.3s ease, transform 0.3s ease;
-}
-
-.carta-card:hover {
-  border-color: rgba(201, 168, 106, 0.5);
-  transform: translateY(-2px);
-}
-
-.carta-topo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-}
-
-.carta-topo .icone {
-  flex-shrink: 0;
-}
-
-.carta-status {
-  font-size: 0.66rem;
-  font-weight: 400;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--dourado);
-}
-
-.carta-card-titulo {
-  font-family: var(--fonte-titulo);
-  font-style: italic;
-  font-size: 1.55rem;
-  line-height: 1.2;
-}
-
-.carta-card-detalhe {
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--texto-suave);
-}
-
-.carta-card-dica {
-  font-family: var(--fonte-titulo);
-  font-style: italic;
-  font-size: 1.05rem;
-  line-height: 1.4;
-  color: var(--texto-suave);
-}
-
-/* Janela da carta */
-.modal-carta {
-  max-width: 560px;
-}
-
-.carta-corpo {
-  padding: 36px 32px 28px;
-  text-align: center;
-}
-
-.carta-corpo .timeline-data {
-  margin-bottom: 10px;
-}
-
-.carta-meta {
-  margin-top: 12px;
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: var(--texto-suave);
-}
-
-.carta-dica {
-  margin-top: 18px;
-  font-family: var(--fonte-titulo);
-  font-style: italic;
-  font-size: 1.15rem;
-  line-height: 1.4;
-  color: var(--texto-suave);
-}
-
-.carta-corpo form {
-  margin-top: 12px;
-}
-
-.carta-leitura {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--linha);
-  text-align: left;
-  white-space: pre-wrap; /* respeita parágrafos e quebras de linha */
-  font-family: var(--fonte-titulo);
-  font-size: 1.3rem;
-  line-height: 1.7;
-  color: var(--texto);
-}
-
-.carta-corpo .timeline-acoes {
-  justify-content: center;
-  margin-top: 28px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .carta-card {
-    animation: none;
-    transition: none;
-  }
-}
-
-/* =====================================================
    FOTO PRINCIPAL (página inicial)
    ===================================================== */
 .foto-principal-moldura {
@@ -1136,29 +1010,6 @@ input[type="file"]::file-selector-button:hover {
   border-bottom-color: var(--dourado);
 }
 
-.carta-tag {
-  display: inline-block;
-  padding: 3px 9px;
-  border: 1px solid rgba(201, 168, 106, 0.4);
-  border-radius: 4px;
-  font-size: 0.6rem;
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--dourado);
-}
-
-/* "Carta Normal" fica mais discreta que as de "Abra quando..." */
-.carta-tag.normal {
-  border-color: var(--linha);
-  color: var(--texto-suave);
-}
-
-.carta-tag-linha {
-  margin-top: 14px;
-}
-
 /* Textos de ação em cada momento (Editar / Excluir) */
 .timeline-acoes {
   display: flex;
@@ -1227,4 +1078,1021 @@ input[type="file"]::file-selector-button:hover {
   .card-nav {
     transition: none;
   }
+}
+
+/* =====================================================
+   CÁPSULA DO TEMPO: ENVELOPES E JANELA DE LEITURA
+   (envelopes com selo / cadeado e carta em papel creme)
+   ===================================================== */
+:root {
+  --ouro-escuro: #8a6d34;   /* dourado mais fechado, para texto sobre o papel creme */
+  --tinta: #2b2236;         /* roxo bem escuro, para o texto da carta */
+  --tinta-suave: #5a4d68;
+}
+
+/* =====================================================
+   GRADE DE ENVELOPES
+   ===================================================== */
+.env-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 48px 28px;
+  margin: 40px 0 24px;
+}
+
+/* Cada envelope (um botão, para dar para clicar) */
+.env {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px 0 0;
+  background: none;
+  border: none;
+  color: var(--texto);
+  text-align: center;
+  font: inherit;
+  cursor: pointer;
+  animation: aparecer 0.8s ease both;
+}
+
+/* Etiqueta (tag) no topo, "colada" na borda do envelope */
+.env-tag {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 4px 12px;
+  background: var(--fundo);
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  border-radius: 4px;
+  font-size: 0.6rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--dourado);
+}
+
+.env-tag.normal {
+  border-color: var(--linha);
+  color: var(--texto-suave);
+}
+
+/* O papel do envelope */
+.env-papel {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+
+/* O desenho do envelope (corpo, dobras e aba) */
+.env-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.env-papel-fundo {
+  fill: #efe6d6;
+  stroke: rgba(201, 168, 106, 0.5);
+  stroke-width: 1;
+}
+
+.env-dobra {
+  fill: none;
+  stroke: rgba(43, 34, 54, 0.14);
+  stroke-width: 1;
+}
+
+.env-aba {
+  fill: #e5dac7;
+  stroke: rgba(150, 120, 60, 0.38);
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 2px rgba(23, 17, 31, 0.18));
+}
+
+/* ---------- Legenda embaixo do envelope ---------- */
+.env-titulo {
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: var(--texto);
+}
+
+.env-detalhe {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+  color: var(--texto-suave);
+}
+
+.env-dica {
+  margin-top: 6px;
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--texto-suave);
+}
+
+/* =====================================================
+   ENVELOPE DISPONÍVEL (selo de cera dourado)
+   ===================================================== */
+.env-selo,
+.leitura-selo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 52% 48% 50% 50% / 50% 52% 48% 50%; /* borda levemente irregular, como cera */
+  background: radial-gradient(circle at 35% 30%, #e6cf9f 0%, #c9a86a 55%, #a98a4e 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.2),
+    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}
+
+.env-selo svg,
+.leitura-selo svg {
+  width: 46%;
+  height: 46%;
+  fill: rgba(23, 17, 31, 0.55);
+}
+
+.env-selo {
+  position: absolute;
+  left: 50%;
+  top: 60%; /* na ponta da aba */
+  z-index: 2;
+  width: 17%;
+  transform: translate(-50%, -50%);
+  transition: box-shadow 0.4s ease;
+}
+
+.env-disponivel:hover .env-papel {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+.env-disponivel:hover .env-selo {
+  box-shadow:
+    0 0 0 5px rgba(201, 168, 106, 0.16),
+    0 2px 8px rgba(0, 0, 0, 0.4),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* =====================================================
+   ENVELOPE BLOQUEADO (cadeado + desfoque + data em destaque)
+   ===================================================== */
+.env-trancada {
+  cursor: default;
+}
+
+.env-trancada .env-svg {
+  filter: saturate(0.7) brightness(0.85);
+}
+
+.env-veu {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  background: rgba(23, 17, 31, 0.58);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px); /* o leve desfoque */
+}
+
+.env-veu svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  color: var(--dourado);
+}
+
+.env-veu-rotulo {
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(240, 232, 220, 0.75);
+}
+
+.env-veu-data {
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-size: clamp(1.7rem, 5vw, 2.1rem);
+  line-height: 1.1;
+  color: var(--texto);
+}
+
+.env-veu-ano {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  letter-spacing: 0.5px;
+  color: rgba(240, 232, 220, 0.7);
+}
+
+/* Um tremidinha quando se tenta abrir um envelope trancado */
+@keyframes balancar {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-5px) rotate(-0.6deg); }
+  40%      { transform: translateX(5px) rotate(0.6deg); }
+  60%      { transform: translateX(-3px); }
+  80%      { transform: translateX(3px); }
+}
+
+.env-trancada.balancar .env-papel {
+  animation: balancar 0.5s ease;
+}
+
+/* =====================================================
+   JANELA DE LEITURA (papel creme)
+   ===================================================== */
+@keyframes abrirCarta {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.95);
+    clip-path: inset(48% 0 48% 0 round 6px); /* começa como uma fresta... */
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(-60px round 6px);       /* ...e se abre por inteiro */
+  }
+}
+
+.modal-leitura {
+  margin: auto;
+  width: calc(100% - 32px);
+  max-width: 640px;
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 0%, #f8f2e7 0%, #efe6d6 100%);
+  color: var(--tinta);
+  border: 1px solid rgba(201, 168, 106, 0.65);
+  border-radius: 6px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.modal-leitura[open] {
+  animation: abrirCarta 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.modal-leitura::backdrop {
+  background: rgba(14, 10, 20, 0.8);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.modal-leitura[open]::backdrop {
+  animation: esmaecer 0.5s ease both;
+}
+
+/* Moldura fina interna, como papel de carta */
+.leitura-papel {
+  position: relative;
+  padding: 54px 54px 42px;
+  text-align: center;
+}
+
+/* A moldura fina fica "desenhada" por cima, sem criar uma margem que
+   feche a janela sem querer quando se clica perto da borda */
+.leitura-papel::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(138, 109, 52, 0.35);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* O conteúdo aparece um instante depois do papel abrir */
+.modal-leitura[open] .leitura-papel > * {
+  animation: aparecer 0.9s ease 0.45s both;
+}
+
+.leitura-selo {
+  display: inline-grid;
+  width: 44px;
+  margin-bottom: 18px;
+}
+
+.leitura-tag {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 12px;
+  border: 1px solid rgba(138, 109, 52, 0.6);
+  border-radius: 4px;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--ouro-escuro);
+}
+
+.leitura-titulo {
+  margin-top: 18px;
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 6vw, 2.5rem);
+  line-height: 1.15;
+  color: var(--tinta);
+}
+
+.leitura-meta {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.leitura-linha {
+  height: 1px;
+  margin: 26px auto 0;
+  max-width: 120px;
+  border: none;
+  background: rgba(138, 109, 52, 0.45);
+}
+
+.leitura-texto {
+  margin-top: 28px;
+  text-align: left;
+  white-space: pre-line; /* respeita parágrafos */
+  font-family: var(--fonte-titulo);
+  font-weight: 500;
+  font-size: 1.3rem;
+  line-height: 1.75;
+  color: #3a2f47;
+}
+
+.leitura-assinatura {
+  margin-top: 26px;
+  text-align: right;
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.25rem;
+  color: var(--ouro-escuro);
+}
+
+.leitura-fechar {
+  margin-top: 30px;
+  padding: 10px 26px;
+  background: transparent;
+  color: var(--ouro-escuro);
+  border: 1px solid var(--ouro-escuro);
+  border-radius: var(--raio);
+  font-family: var(--fonte-texto);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.leitura-fechar:hover {
+  background: rgba(138, 109, 52, 0.12);
+}
+
+/* =====================================================
+   CELULAR
+   ===================================================== */
+@media (max-width: 520px) {
+  .leitura-papel {
+    padding: 46px 32px 34px;
+  }
+
+  .leitura-texto {
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .env,
+  .modal-leitura[open],
+  .modal-leitura[open] .leitura-papel > *,
+  .modal-leitura[open]::backdrop,
+  .env-trancada.balancar .env-papel {
+    animation: none;
+  }
+
+  .env-papel,
+  .env-selo {
+    transition: none;
+  }
+}
+
+/* =====================================================
+   JANELA DE LEITURA: partes usadas na carta de verdade
+   (senha, dica, ações) sobre o papel creme
+   ===================================================== */
+.leitura-tag.normal {
+  border-color: rgba(138, 109, 52, 0.3);
+  color: var(--tinta-suave);
+}
+
+.leitura-info {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--tinta-suave);
+}
+
+.leitura-dica {
+  margin-top: 16px;
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.2rem;
+  line-height: 1.4;
+  color: var(--ouro-escuro);
+}
+
+.modal-leitura form {
+  margin-top: 14px;
+}
+
+.modal-leitura label {
+  color: var(--tinta-suave);
+}
+
+.modal-leitura input {
+  color: var(--tinta);
+  border-bottom-color: rgba(138, 109, 52, 0.5);
+}
+
+.modal-leitura input:focus {
+  border-bottom-color: var(--ouro-escuro);
+}
+
+.modal-leitura .erro {
+  color: #9a4b4b;
+}
+
+.modal-leitura .botao,
+.modal-leitura .botao-mini {
+  color: var(--ouro-escuro);
+  border-color: var(--ouro-escuro);
+}
+
+.modal-leitura .botao:hover,
+.modal-leitura .botao-mini:hover {
+  background: rgba(138, 109, 52, 0.12);
+}
+
+.modal-leitura .acao-texto {
+  color: var(--tinta-suave);
+}
+
+.modal-leitura .acao-texto:hover {
+  color: var(--ouro-escuro);
+  border-bottom-color: rgba(138, 109, 52, 0.4);
+}
+
+.modal-leitura .acao-texto.perigo:hover {
+  color: #9a4b4b;
+}
+
+.leitura-acoes {
+  justify-content: center;
+  margin-top: 30px;
+}
+
+/* =====================================================
+   CAIXINHA DE DESABAFO (cartões)
+   ===================================================== */
+.desabafos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 640px;
+  margin: 24px auto 0;
+}
+
+/* Cartão */
+.desabafo {
+  position: relative;
+  padding: 30px 32px 22px;
+  background: var(--fundo-2);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  animation: desabafoEntrar 0.6s ease both;
+}
+
+@keyframes desabafoEntrar {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Cabeçalho: título + metadados */
+.desabafo-titulo {
+  margin-bottom: 8px;
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.8rem;
+  line-height: 1.2;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+.desabafo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.64rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+/* Corpo */
+.desabafo-texto {
+  margin-top: 20px;
+  font-family: var(--fonte-texto);
+  font-size: 0.96rem;
+  line-height: 1.75;
+  color: var(--texto-suave);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Linha divisória dourada, bem sutil */
+.desabafo-divisor {
+  height: 1px;
+  margin: 22px 0 16px;
+  border: none;
+  background: var(--linha);
+}
+
+/* Rodapé: emojis + ações */
+.desabafo-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.desabafo-reacoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reacao {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  color: var(--texto-suave);
+  font-family: var(--fonte-texto);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.reacao-emoji {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.reacao-conta {
+  font-size: 0.66rem;
+}
+
+.reacao:hover {
+  transform: scale(1.2);
+}
+
+/* Já reagi com este emoji */
+.reacao[aria-pressed="true"] {
+  border: 1px solid var(--dourado);
+  color: var(--texto);
+}
+
+.reacao:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.reacao:focus-visible {
+  outline: 1px solid var(--dourado);
+  outline-offset: 2px;
+}
+
+.desabafo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+/* Estado "resolvido": cartão apagado + carimbo */
+.desabafo.resolvido {
+  opacity: 0.6;
+}
+
+.desabafo-selo {
+  display: none;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 3px 10px;
+  border: 1px solid var(--dourado);
+  border-radius: 3px;
+  color: var(--dourado);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transform: rotate(15deg);
+  pointer-events: none;
+}
+
+.desabafo.resolvido .desabafo-selo {
+  display: block;
+}
+
+/* O título não passa por baixo do carimbo */
+.desabafo.resolvido .desabafo-cabecalho {
+  padding-right: 100px;
+}
+
+@media (max-width: 520px) {
+  .desabafo {
+    padding: 24px 18px 16px;
+  }
+
+  .desabafo-titulo {
+    font-size: 1.5rem;
+  }
+
+  .desabafo-reacoes {
+    gap: 4px;
+  }
+
+  .desabafo.resolvido .desabafo-cabecalho {
+    padding-right: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desabafo {
+    animation: none;
+  }
+
+  .reacao {
+    transition: none;
+  }
+}
+
+
+/* =====================================================
+   LISTA DE DESEJOS
+   ===================================================== */
+.progresso {
+  max-width: 640px;
+  margin: 36px auto 0;
+}
+
+.progresso-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.progresso-texto {
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-size: 1.2rem;
+  color: var(--texto);
+}
+
+.progresso-pct {
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: var(--dourado);
+}
+
+.progresso-trilho {
+  height: 3px;
+  background: var(--linha);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progresso-preenchido {
+  width: 0;
+  height: 100%;
+  background: var(--dourado);
+  border-radius: 3px;
+  transition: width 0.9s ease;
+}
+
+/* =====================================================
+   CARTÕES DE COLECIONADOR
+   ===================================================== */
+:root {
+  --cat-viagem: #6f8fa8;
+  --cat-comida: #b87a5e;
+  --cat-filme: #9a6f8f;
+  --cat-experiencia: #7f9b86;
+  --cat-aleatorio: #8a82b3;
+}
+
+/* Luzes suaves atrás da lista: dão ao vidro algo para desfocar */
+.secao[data-secao="desejos"] {
+  position: relative;
+}
+
+.secao[data-secao="desejos"]::before {
+  content: "";
+  position: absolute;
+  inset: 120px -60px 0;
+  background:
+    radial-gradient(ellipse 50% 30% at 10% 25%, rgba(201, 168, 106, 0.10), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 90% 65%, rgba(120, 90, 170, 0.16), transparent 70%);
+  pointer-events: none;
+}
+
+.desejos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+  max-width: 900px;
+  margin: 32px auto 0;
+  counter-reset: desejo; /* alimenta a numeração 01, 02, 03... */
+  position: relative;
+  z-index: 1;
+}
+
+.desejo {
+  --cat: var(--dourado);
+  counter-increment: desejo;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 26px 26px 20px 32px; /* um pouco mais à esquerda por causa da faixa */
+
+  /* Vidro */
+  background: rgba(31, 24, 41, 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+
+  /* Bordas: topo e base um pouco mais presentes */
+  border: 1px solid rgba(201, 168, 106, 0.1);
+  border-top-color: rgba(201, 168, 106, 0.32);
+  border-bottom-color: rgba(201, 168, 106, 0.32);
+  border-radius: var(--raio);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+
+  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+/* Cor de cada categoria */
+.cat-viagem { --cat: var(--cat-viagem); }
+.cat-comida { --cat: var(--cat-comida); }
+.cat-filme { --cat: var(--cat-filme); }
+.cat-experiencia { --cat: var(--cat-experiencia); }
+.cat-aleatorio { --cat: var(--cat-aleatorio); }
+
+/* Faixa lateral de 4px */
+.desejo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--cat);
+}
+
+/* Numeração discreta no canto superior direito */
+.desejo::after {
+  content: counter(desejo, decimal-leading-zero);
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  font-family: var(--fonte-titulo);
+  font-size: 1.15rem;
+  letter-spacing: 1px;
+  color: var(--dourado);
+  opacity: 0.5;
+}
+
+/* Micro-interação: sobe 4px e ganha brilho dourado */
+.desejo:hover {
+  transform: translateY(-4px);
+  border-color: rgba(201, 168, 106, 0.4);
+  box-shadow: 0 8px 24px rgba(201, 168, 106, 0.15);
+}
+
+/* Tag de categoria: pílula com borda dourada, sem preenchimento */
+.desejo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 9px;
+  background: transparent;
+  border: 1px solid rgba(201, 168, 106, 0.55);
+  border-radius: 20px;
+  color: var(--dourado);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.icone-tag {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.desejo-titulo {
+  margin-top: 16px;
+  padding-right: 36px; /* não encosta na numeração */
+  font-family: var(--fonte-titulo);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+.desejo-descricao {
+  margin-top: 10px;
+  font-family: var(--fonte-texto);
+  font-weight: 300;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* Rodapé: status à esquerda, ações à direita */
+.desejo-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.desejo-descricao { margin-bottom: 18px; }
+
+.desejo-rodape {
+  border-top: 1px solid var(--linha);
+}
+
+/* Selo de status (Queremos / Planejado) */
+.desejo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  font-family: var(--fonte-texto);
+  font-size: 0.64rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.desejo-status:hover {
+  color: var(--texto);
+}
+
+.desejo-status:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.desejo-status:focus-visible {
+  outline: 1px solid var(--dourado);
+  outline-offset: 4px;
+}
+
+/* Queremos: pequeno círculo dourado */
+.ponto-status {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dourado);
+  box-shadow: 0 0 8px rgba(201, 168, 106, 0.45);
+}
+
+/* Planejado: pequeno relógio */
+.icone-status {
+  width: 15px;
+  height: 15px;
+  color: var(--dourado);
+}
+
+/* Concluído: carimbo "REALIZADO" de borda dupla */
+.desejo-status.selo-realizado {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 3px double var(--dourado);
+  border-radius: 3px;
+  color: var(--dourado);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+.desejo.concluido {
+  background: rgba(31, 24, 41, 0.5);
+}
+
+.desejo.concluido .desejo-titulo,
+.desejo.concluido .desejo-descricao {
+  opacity: 0.6;
+}
+
+/* Editar / Excluir */
+.desejo-acoes { display: flex; gap: 18px; }
+
+@media (max-width: 520px) {
+  .desejos { grid-template-columns: 1fr; gap: 18px; }
+  .desejo { padding: 24px 20px 18px 26px; }
+  .desejo-titulo { font-size: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desejo { transition: none; animation: none; }
+  .desejo:hover { transform: none; }
+  .progresso-preenchido { transition: none; }
+}
+
+/* Cartão sem descrição: dá respiro entre o título e a linha */
+.desejo-titulo {
+  margin-bottom: 18px;
+}
+
+.desejo-titulo:has(+ .desejo-descricao) {
+  margin-bottom: 0;
+}
+
+/* Filtro da lista de desejos (usa o mesmo estilo do filtro da cápsula) */
+#filtro-desejos {
+  margin-top: 8px;
+}
+
+/* Botão "Marcar como realizado" */
+.acao-realizar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icone-realizar {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.acao-realizar:hover {
+  color: var(--dourado);
+}
+
+/* "Marcar como realizado" fica numa linha própria, abaixo do status */
+.desejo-realizar {
+  flex-basis: 100%;
 }

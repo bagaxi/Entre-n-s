@@ -28,6 +28,16 @@ function irParaSecao(nome) {
     carregarCartas();
   }
 
+  // Ao abrir a lista de desejos, busca os desejos no banco
+  if (nome === "desejos") {
+    carregarDesejos();
+  }
+
+  // Ao abrir a caixinha de desabafo, busca os desabafos e as reações
+  if (nome === "desabafo") {
+    carregarDesabafos();
+  }
+
   // Ao abrir a galeria, começa pela tela principal (sem álbum aberto)
   if (nome === "galeria") {
     albumAberto = null;
@@ -987,6 +997,7 @@ const botaoAbrirCarta = document.getElementById("botao-abrir-carta");
 const cartaLeitura = document.getElementById("carta-leitura");
 const botaoEditarCarta = document.getElementById("botao-editar-carta");
 const botaoExcluirCarta = document.getElementById("botao-excluir-carta");
+const cartaAcoes = document.getElementById("carta-acoes");
 
 // Janela de escrever/editar uma carta
 const modalEscreverCarta = document.getElementById("modal-escrever-carta");
@@ -1012,9 +1023,19 @@ const ICONE_CADEADO =
   '<svg class="icone" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
-const ICONE_ENVELOPE =
-  '<svg class="icone" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-  '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+// Desenho do envelope (corpo, dobras e aba). As cores ficam no style.css
+const SVG_ENVELOPE =
+  '<svg class="env-svg" viewBox="0 0 300 200" aria-hidden="true">' +
+  '<rect class="env-papel-fundo" x="0.5" y="0.5" width="299" height="199" rx="4"/>' +
+  '<path class="env-dobra" d="M1 199 L150 104"/>' +
+  '<path class="env-dobra" d="M299 199 L150 104"/>' +
+  '<path class="env-aba" d="M1 1 L150 120 L299 1 Z"/>' +
+  "</svg>";
+
+// Estrela do selo de cera dourado
+const SVG_ESTRELA =
+  '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M12 3l1.7 7.3L21 12l-7.3 1.7L12 21l-1.7-7.3L3 12l7.3-1.7z"/></svg>';
 
 let meuIdUsuario = null; // quem está logado agora
 let cartaAberta = null;  // carta que está aberta na janela
@@ -1036,15 +1057,16 @@ const cartaTag = document.getElementById("carta-tag");
 const campoCartaCategoria = document.getElementById("carta-campo-categoria");
 
 // Escreve o tipo da carta dentro de uma etiqueta (tag)
-function aplicarTagCategoria(elemento, categoria) {
+// classeBase: "env-tag" (no envelope) ou "leitura-tag" (dentro da carta aberta)
+function aplicarTagCategoria(elemento, categoria, classeBase) {
   const chave = CATEGORIAS_CARTA[categoria] ? categoria : "normal";
   elemento.textContent = CATEGORIAS_CARTA[chave];
-  elemento.className = "carta-tag" + (chave === "normal" ? " normal" : "");
+  elemento.className = classeBase + (chave === "normal" ? " normal" : "");
 }
 
-function criarTagCategoria(categoria) {
+function criarTagCategoria(categoria, classeBase) {
   const tag = document.createElement("span");
-  aplicarTagCategoria(tag, categoria);
+  aplicarTagCategoria(tag, categoria, classeBase);
   return tag;
 }
 
@@ -1077,6 +1099,23 @@ function formatarDataCarta(valor) {
   });
 }
 
+// Devolve "25 de dezembro" (sem o ano)
+function formatarDiaMes(valor) {
+  return new Date(valor).toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "long",
+    timeZone: FUSO_BRASIL,
+  });
+}
+
+// Devolve "2026"
+function formatarAnoCarta(valor) {
+  return new Date(valor).toLocaleDateString("pt-BR", {
+    year: "numeric",
+    timeZone: FUSO_BRASIL,
+  });
+}
+
 function cartaEstaTrancada(carta) {
   return new Date(carta.abrir_em) > new Date();
 }
@@ -1101,50 +1140,103 @@ function ordenarCartas(lista) {
   return liberadas.concat(trancadas);
 }
 
-// ---------- Desenhar a lista ----------
-function criarCartaoCarta(carta) {
+// ---------- Desenhar a lista (envelopes) ----------
+function criarCartaoCarta(carta, indice) {
   const minha = carta.autor_id === meuIdUsuario;
   const trancada = cartaEstaTrancada(carta);
+  // Quem escreveu a carta sempre consegue lê-la; só quem recebe fica sem acesso até a data
+  const trancadaParaMim = trancada && !minha;
 
-  const botao = document.createElement("button");
-  botao.type = "button";
-  botao.className = "carta-card";
+  const envelope = document.createElement("button");
+  envelope.type = "button";
+  envelope.className = "env " + (trancadaParaMim ? "env-trancada" : "env-disponivel");
+  envelope.style.animationDelay = Math.min(indice, 8) * 120 + "ms"; // aparecem um depois do outro
 
-  const topo = document.createElement("span");
-  topo.className = "carta-topo";
+  // Etiqueta (tag) no topo
+  envelope.appendChild(criarTagCategoria(carta.categoria, "env-tag"));
 
-  const icone = document.createElement("span");
-  icone.innerHTML = trancada && !minha ? ICONE_CADEADO : ICONE_ENVELOPE; // desenho fixo, sem texto de usuário
+  // Papel do envelope
+  const papel = document.createElement("div");
+  papel.className = "env-papel";
+  papel.innerHTML = SVG_ENVELOPE; // desenho fixo, sem texto de usuário
 
-  const status = document.createElement("span");
-  status.className = "carta-status";
-  status.textContent = minha ? "Escrita por você" : trancada ? "Trancada" : "Pronta para abrir";
+  if (trancadaParaMim) {
+    // Véu com desfoque, cadeado e a data em destaque
+    const veu = document.createElement("div");
+    veu.className = "env-veu";
 
-  topo.append(icone, status);
+    const cadeado = document.createElement("span");
+    cadeado.innerHTML = ICONE_CADEADO; // desenho fixo
 
-  const tag = criarTagCategoria(carta.categoria);
+    const rotulo = document.createElement("span");
+    rotulo.className = "env-veu-rotulo";
+    rotulo.textContent = "Abre em";
 
-  const titulo = document.createElement("span");
-  titulo.className = "carta-card-titulo";
-  titulo.textContent = carta.titulo;
+    const dia = document.createElement("span");
+    dia.className = "env-veu-data";
+    dia.textContent = formatarDiaMes(carta.abrir_em);
 
-  const detalhe = document.createElement("span");
-  detalhe.className = "carta-card-detalhe";
-  detalhe.textContent = trancada
-    ? "Abre " + textoPrazo(carta) + " · " + formatarDataCarta(carta.abrir_em)
-    : "Liberada em " + formatarDataCarta(carta.abrir_em);
+    const ano = document.createElement("span");
+    ano.className = "env-veu-ano";
+    ano.textContent = formatarAnoCarta(carta.abrir_em) + " · " + textoPrazo(carta);
 
-  botao.append(topo, tag, titulo, detalhe);
+    veu.append(cadeado.firstChild, rotulo, dia, ano);
+    papel.appendChild(veu);
 
-  if (carta.dica) {
-    const dica = document.createElement("span");
-    dica.className = "carta-card-dica";
-    dica.textContent = "Dica: " + carta.dica;
-    botao.appendChild(dica);
+    envelope.setAttribute("aria-disabled", "true");
+    envelope.setAttribute(
+      "aria-label",
+      "Carta trancada: " + carta.titulo + ". Abre em " + formatarDataCarta(carta.abrir_em)
+    );
+
+    // Clicar num envelope trancado só faz ele balançar
+    envelope.addEventListener("click", () => {
+      envelope.classList.remove("balancar");
+      void envelope.offsetWidth; // reinicia a animação
+      envelope.classList.add("balancar");
+    });
+  } else {
+    // Selo de cera dourado no centro
+    const selo = document.createElement("span");
+    selo.className = "env-selo";
+    selo.innerHTML = SVG_ESTRELA;
+    papel.appendChild(selo);
+
+    envelope.addEventListener("click", () => abrirCartaNaTela(carta));
   }
 
-  botao.addEventListener("click", () => abrirCartaNaTela(carta));
-  return botao;
+  envelope.appendChild(papel);
+
+  // Legenda: título, detalhe e dica
+  const legenda = document.createElement("div");
+
+  const titulo = document.createElement("h3");
+  titulo.className = "env-titulo";
+  titulo.textContent = carta.titulo;
+
+  const detalhe = document.createElement("p");
+  detalhe.className = "env-detalhe";
+  if (minha) {
+    detalhe.textContent = trancada
+      ? "Escrita por você · será liberada em " + formatarDataCarta(carta.abrir_em)
+      : "Escrita por você";
+  } else {
+    detalhe.textContent = trancada
+      ? "Para você"
+      : "Para você · liberada em " + formatarDataCarta(carta.abrir_em);
+  }
+
+  legenda.append(titulo, detalhe);
+
+  if (carta.dica) {
+    const dica = document.createElement("p");
+    dica.className = "env-dica";
+    dica.textContent = "Dica: " + carta.dica;
+    legenda.appendChild(dica);
+  }
+
+  envelope.appendChild(legenda);
+  return envelope;
 }
 
 // Busca as cartas no banco (só a "capa") e desenha
@@ -1181,8 +1273,8 @@ function desenharCartas() {
   gradeCartasParaMim.innerHTML = "";
   gradeCartasMinhas.innerHTML = "";
 
-  paraMim.forEach((carta) => gradeCartasParaMim.appendChild(criarCartaoCarta(carta)));
-  minhas.forEach((carta) => gradeCartasMinhas.appendChild(criarCartaoCarta(carta)));
+  paraMim.forEach((carta, posicao) => gradeCartasParaMim.appendChild(criarCartaoCarta(carta, posicao)));
+  minhas.forEach((carta, posicao) => gradeCartasMinhas.appendChild(criarCartaoCarta(carta, posicao)));
 
   blocoCartasParaMim.classList.toggle("oculto", paraMim.length === 0);
   blocoCartasMinhas.classList.toggle("oculto", minhas.length === 0);
@@ -1218,6 +1310,7 @@ function mostrarLeituraCarta(conteudo) {
   cartaLeitura.textContent = conteudo;
   cartaLeitura.classList.remove("oculto");
   formSenhaCarta.classList.add("oculto");
+  cartaAcoes.classList.remove("oculto");
 
   cartaMeta.textContent =
     "Escrita em " + formatarDataCarta(cartaAberta.criado_em) +
@@ -1244,9 +1337,10 @@ async function abrirCartaNaTela(carta) {
   formSenhaCarta.classList.add("oculto");
   botaoEditarCarta.classList.add("oculto");
   botaoExcluirCarta.classList.add("oculto");
+  cartaAcoes.classList.remove("oculto");
 
   cartaTitulo.textContent = carta.titulo;
-  aplicarTagCategoria(cartaTag, carta.categoria);
+  aplicarTagCategoria(cartaTag, carta.categoria, "leitura-tag");
   cartaStatus.textContent = minha ? "Escrita por você" : trancada ? "Trancada" : "Carta para você";
 
   cartaDica.textContent = carta.dica ? "Dica: " + carta.dica : "";
@@ -1280,6 +1374,7 @@ async function abrirCartaNaTela(carta) {
   // Liberada, mas precisa da senha
   cartaMeta.textContent = "Digite a senha para ler esta carta.";
   formSenhaCarta.classList.remove("oculto");
+  cartaAcoes.classList.add("oculto"); // o botão "Cancelar" do formulário já fecha a janela
   modalCarta.showModal();
   campoSenhaCarta.focus();
 }
@@ -1451,6 +1546,16 @@ botaoConfirmarExclusaoCarta.addEventListener("click", async () => {
   carregarCartas();
 });
 
+// Selo de cera dourado no alto da carta aberta
+document.getElementById("carta-selo").innerHTML = SVG_ESTRELA;
+
+// Clicar fora do papel também fecha a carta
+modalCarta.addEventListener("click", (evento) => {
+  if (evento.target === modalCarta) {
+    modalCarta.close();
+  }
+});
+
 // =====================================================
 // FOTO PRINCIPAL (página inicial)
 // O arquivo fica no balde "fotos" (privado) e o caminho dele
@@ -1607,4 +1712,630 @@ document.querySelectorAll("dialog.modal").forEach((modal) => {
       modal.close();
     }
   });
+});
+
+// =====================================================
+// CAIXINHA DE DESABAFO
+// Sem comentários de texto: só reações com emojis.
+// =====================================================
+
+// O banco guarda a palavra (chave); aqui ela vira emoji
+const REACOES_DESABAFO = [
+  { chave: "irritado", emoji: "😡", nome: "Raiva" },
+  { chave: "rindo", emoji: "😂", nome: "Risos" },
+  { chave: "desculpa", emoji: "🥺", nome: "Desculpa" },
+  { chave: "furioso", emoji: "🤬", nome: "Muito irritado" },
+  { chave: "olha", emoji: "🙄", nome: "Olha isso" },
+  { chave: "pipoca", emoji: "🍿", nome: "Assistindo a DR" },
+  { chave: "amor", emoji: "❤️", nome: "Amor" },
+  { chave: "abraco", emoji: "🤗", nome: "Abraço" },
+];
+
+const listaDesabafosEl = document.getElementById("lista-desabafos");
+const statusDesabafos = document.getElementById("desabafos-status");
+const modalDesabafo = document.getElementById("modal-desabafo");
+const formDesabafo = document.getElementById("form-desabafo");
+const campoDesabafoTexto = document.getElementById("desabafo-campo-texto");
+const campoDesabafoTitulo = document.getElementById("desabafo-campo-titulo");
+const erroDesabafo = document.getElementById("desabafo-form-erro");
+const botaoSalvarDesabafo = document.getElementById("botao-salvar-desabafo");
+const modalConfirmarDesabafo = document.getElementById("modal-confirmar-desabafo");
+const erroConfirmarDesabafo = document.getElementById("confirmar-desabafo-erro");
+
+let listaDesabafos = [];
+let listaReacoesDesabafo = [];
+let meuIdDesabafo = null;
+let desabafoParaExcluir = null;
+
+// Busca desabafos e reações no banco e desenha
+async function carregarDesabafos() {
+  statusDesabafos.textContent = "Carregando...";
+
+  const { data: sessao } = await cliente.auth.getSession();
+  meuIdDesabafo = sessao.session ? sessao.session.user.id : null;
+
+  const respostaDesabafos = await cliente
+    .from("desabafos")
+    .select("id, titulo, texto, autor_id, autor_email, resolvido, criado_em")
+    .order("criado_em", { ascending: false });
+
+  if (respostaDesabafos.error) {
+    statusDesabafos.textContent = "Não consegui carregar: " + respostaDesabafos.error.message;
+    return;
+  }
+
+  const respostaReacoes = await cliente
+    .from("desabafo_reacoes")
+    .select("desabafo_id, user_id, emoji");
+
+  if (respostaReacoes.error) {
+    statusDesabafos.textContent = "Não consegui carregar as reações: " + respostaReacoes.error.message;
+    return;
+  }
+
+  listaDesabafos = respostaDesabafos.data;
+  listaReacoesDesabafo = respostaReacoes.data;
+  desenharDesabafos();
+}
+
+function formatarDataDesabafo(valor) {
+  return new Date(valor).toLocaleString("pt-BR", {
+    timeZone: FUSO_BRASIL,
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function desenharDesabafos() {
+  listaDesabafosEl.innerHTML = "";
+
+  listaDesabafos.forEach((desabafo) => {
+    listaDesabafosEl.appendChild(criarCartaoDesabafo(desabafo));
+  });
+
+  statusDesabafos.textContent =
+    listaDesabafos.length === 0 ? "A caixinha está vazia. Que bom, ou será que não?" : "";
+}
+
+// Troca o e-mail pelo nome. O e-mail do Patrick é o único que precisa
+// estar aqui; qualquer outro e-mail (o da Luanna) aparece como "Luanna".
+const EMAIL_PATRICK = "patrickcauaprincipal1@gmail.com";
+
+function nomeDoAutor(email) {
+  return (email || "").trim().toLowerCase() === EMAIL_PATRICK ? "Patrick" : "Luanna";
+}
+
+function criarCartaoDesabafo(desabafo) {
+  const souAutor = desabafo.autor_id === meuIdDesabafo;
+
+  // Container principal (position: relative no CSS)
+  const cartao = document.createElement("article");
+  cartao.className = "desabafo" + (desabafo.resolvido ? " resolvido" : "");
+
+  // Selo de carimbo (só aparece com a classe .resolvido)
+  const selo = document.createElement("span");
+  selo.className = "desabafo-selo";
+  selo.textContent = "Resolvido";
+
+  // Cabeçalho: título (opcional) + linha de metadados
+  const cabecalho = document.createElement("header");
+  cabecalho.className = "desabafo-cabecalho";
+  if (desabafo.titulo) {
+    const titulo = document.createElement("h3");
+    titulo.className = "desabafo-titulo";
+    titulo.textContent = desabafo.titulo;
+    cabecalho.appendChild(titulo);
+  }
+  const meta = document.createElement("p");
+  meta.className = "desabafo-meta";
+  const autor = document.createElement("span");
+  autor.textContent = nomeDoAutor(desabafo.autor_email) + (souAutor ? " (você)" : "");
+  const data = document.createElement("time");
+  data.dateTime = desabafo.criado_em;
+  data.textContent = formatarDataDesabafo(desabafo.criado_em);
+  meta.append(autor, data);
+  cabecalho.appendChild(meta);
+
+  // Corpo (textContent: nada que alguém escreva vira código)
+  const texto = document.createElement("p");
+  texto.className = "desabafo-texto";
+  texto.textContent = desabafo.texto;
+
+  // Linha divisória
+  const divisor = document.createElement("hr");
+  divisor.className = "desabafo-divisor";
+
+  // Rodapé: barra de emojis + ações
+  const rodape = document.createElement("footer");
+  rodape.className = "desabafo-rodape";
+
+  const reacoes = document.createElement("div");
+  reacoes.className = "desabafo-reacoes";
+
+  REACOES_DESABAFO.forEach((reacao) => {
+    const dessa = listaReacoesDesabafo.filter(
+      (r) => r.desabafo_id === desabafo.id && r.emoji === reacao.chave
+    );
+    const euReagi = dessa.some((r) => r.user_id === meuIdDesabafo);
+
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "reacao";
+    botao.setAttribute("aria-pressed", euReagi ? "true" : "false");
+    botao.setAttribute("aria-label", reacao.nome + ": " + dessa.length);
+    botao.title = reacao.nome;
+
+    const emoji = document.createElement("span");
+    emoji.className = "reacao-emoji";
+    emoji.textContent = reacao.emoji;
+    const contador = document.createElement("span");
+    contador.className = "reacao-conta";
+    contador.textContent = dessa.length;
+    botao.append(emoji, contador);
+
+    botao.addEventListener("click", () => alternarReacao(desabafo.id, reacao.chave, euReagi, botao));
+    reacoes.appendChild(botao);
+  });
+  rodape.appendChild(reacoes);
+
+  // Ações só para quem escreveu
+  if (souAutor) {
+    const acoes = document.createElement("div");
+    acoes.className = "desabafo-acoes";
+    acoes.append(
+      criarBotaoAcao(desabafo.resolvido ? "Reabrir" : "Marcar como resolvido", "", () =>
+        alternarResolvido(desabafo)
+      ),
+      criarBotaoAcao("Excluir", "perigo", () => abrirExclusaoDesabafo(desabafo))
+    );
+    rodape.appendChild(acoes);
+  }
+
+  cartao.append(selo, cabecalho, texto, divisor, rodape);
+  return cartao;
+}
+
+// Clicou no emoji: se já reagiu, remove; senão, adiciona
+async function alternarReacao(desabafoId, chave, euReagi, botao) {
+  botao.disabled = true;
+
+  let erro;
+  if (euReagi) {
+    const resposta = await cliente
+      .from("desabafo_reacoes")
+      .delete()
+      .eq("desabafo_id", desabafoId)
+      .eq("user_id", meuIdDesabafo)
+      .eq("emoji", chave);
+    erro = resposta.error;
+  } else {
+    const resposta = await cliente
+      .from("desabafo_reacoes")
+      .insert({ desabafo_id: desabafoId, emoji: chave });
+    erro = resposta.error;
+  }
+
+  if (erro) {
+    statusDesabafos.textContent = "Não consegui reagir: " + erro.message;
+  }
+  // Recarrega para mostrar sempre o que está de fato no banco
+  await carregarDesabafos();
+}
+
+// Marcar / desmarcar como resolvido (só o autor consegue)
+async function alternarResolvido(desabafo) {
+  const { data, error } = await cliente
+    .from("desabafos")
+    .update({ resolvido: !desabafo.resolvido })
+    .eq("id", desabafo.id)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    statusDesabafos.textContent = "Não consegui atualizar: " + (error ? error.message : "sem permissão");
+    return;
+  }
+  await carregarDesabafos();
+}
+
+// ---------- Novo desabafo ----------
+document.getElementById("botao-novo-desabafo").addEventListener("click", () => {
+  formDesabafo.reset();
+  erroDesabafo.textContent = "";
+  modalDesabafo.showModal();
+});
+
+document.getElementById("botao-cancelar-desabafo").addEventListener("click", () => {
+  modalDesabafo.close();
+});
+
+formDesabafo.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  erroDesabafo.textContent = "";
+
+  const texto = campoDesabafoTexto.value.trim();
+  if (!texto) {
+    erroDesabafo.textContent = "Escreva alguma coisa antes de publicar.";
+    return;
+  }
+
+  botaoSalvarDesabafo.disabled = true;
+  botaoSalvarDesabafo.textContent = "Publicando...";
+
+  // Só mandamos o texto: autor e e-mail são preenchidos pelo banco
+  const titulo = campoDesabafoTitulo.value.trim() || null;
+  const { error } = await cliente.from("desabafos").insert({ titulo: titulo, texto: texto });
+
+  botaoSalvarDesabafo.disabled = false;
+  botaoSalvarDesabafo.textContent = "Publicar";
+
+  if (error) {
+    erroDesabafo.textContent = "Não consegui publicar: " + error.message;
+    return;
+  }
+
+  modalDesabafo.close();
+  await carregarDesabafos();
+});
+
+// ---------- Excluir (só o autor) ----------
+function abrirExclusaoDesabafo(desabafo) {
+  desabafoParaExcluir = desabafo;
+  erroConfirmarDesabafo.textContent = "";
+  modalConfirmarDesabafo.showModal();
+}
+
+document.getElementById("botao-cancelar-exclusao-desabafo").addEventListener("click", () => {
+  modalConfirmarDesabafo.close();
+});
+
+document.getElementById("botao-confirmar-exclusao-desabafo").addEventListener("click", async () => {
+  const { data, error } = await cliente
+    .from("desabafos")
+    .delete()
+    .eq("id", desabafoParaExcluir.id)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    erroConfirmarDesabafo.textContent =
+      "Não consegui excluir: " + (error ? error.message : "sem permissão");
+    return;
+  }
+
+  modalConfirmarDesabafo.close();
+  await carregarDesabafos();
+});
+
+
+// =====================================================
+// LISTA DE DESEJOS
+// =====================================================
+
+const CATEGORIAS_DESEJO = {
+  viagem: "Viagem",
+  comida: "Comida",
+  filme: "Filme",
+  experiencia: "Experiência",
+  aleatorio: "Aleatório",
+};
+
+// Ordem do ciclo de status: queremos -> planejado -> concluido -> queremos
+const STATUS_DESEJO = ["queremos", "planejado", "concluido"];
+const ROTULO_STATUS = { queremos: "Queremos", planejado: "Planejado", concluido: "Concluído" };
+
+const listaDesejosEl = document.getElementById("lista-desejos");
+const statusDesejos = document.getElementById("desejos-status");
+const progressoTexto = document.getElementById("desejos-progresso-texto");
+const progressoPct = document.getElementById("desejos-progresso-pct");
+const progressoBarra = document.getElementById("desejos-barra");
+const progressoPreenchido = document.getElementById("desejos-barra-preenchida");
+const modalDesejo = document.getElementById("modal-desejo");
+const formDesejo = document.getElementById("form-desejo");
+const tituloModalDesejo = document.getElementById("modal-titulo-desejo");
+const campoDesejoTitulo = document.getElementById("desejo-campo-titulo");
+const campoDesejoDescricao = document.getElementById("desejo-campo-descricao");
+const campoDesejoCategoria = document.getElementById("desejo-campo-categoria");
+const erroDesejo = document.getElementById("desejo-form-erro");
+const botaoSalvarDesejo = document.getElementById("botao-salvar-desejo");
+const modalConfirmarDesejo = document.getElementById("modal-confirmar-desejo");
+const erroConfirmarDesejo = document.getElementById("confirmar-desejo-erro");
+
+let listaDesejos = [];
+let filtroDesejos = "todos"; // todos | fazer | realizados
+let desejoEmEdicao = null;
+let desejoParaExcluir = null;
+
+async function carregarDesejos() {
+  statusDesejos.textContent = "Carregando...";
+
+  const { data, error } = await cliente
+    .from("desejos")
+    .select("id, titulo, descricao, categoria, status, criado_em")
+    .order("criado_em", { ascending: false });
+
+  if (error) {
+    statusDesejos.textContent = "Não consegui carregar os desejos: " + error.message;
+    return;
+  }
+
+  listaDesejos = data;
+  desenharDesejos();
+}
+
+function desenharDesejos() {
+  const concluidos = listaDesejos.filter((d) => d.status === "concluido");
+  const aFazer = listaDesejos.filter((d) => d.status !== "concluido");
+
+  // O filtro só decide o que aparece; a barra sempre conta todos os desejos
+  let visiveis;
+  if (filtroDesejos === "fazer") {
+    visiveis = aFazer;
+  } else if (filtroDesejos === "realizados") {
+    visiveis = concluidos;
+  } else {
+    visiveis = [...aFazer, ...concluidos]; // os realizados vão para o fim
+  }
+
+  listaDesejosEl.innerHTML = "";
+  visiveis.forEach((desejo) => {
+    listaDesejosEl.appendChild(criarCartaoDesejo(desejo));
+  });
+
+  atualizarProgressoDesejos(concluidos.length, listaDesejos.length);
+
+  if (listaDesejos.length === 0) {
+    statusDesejos.textContent = "Ainda não há desejos. Que tal escrever o primeiro?";
+  } else if (visiveis.length === 0) {
+    statusDesejos.textContent =
+      filtroDesejos === "realizados"
+        ? "Nenhum desejo realizado ainda. Bora começar?"
+        : "Tudo realizado! Que tal sonhar um desejo novo?";
+  } else {
+    statusDesejos.textContent = "";
+  }
+}
+
+// Calcula a porcentagem e preenche a barra dourada
+function atualizarProgressoDesejos(feitos, total) {
+  const porcentagem = total === 0 ? 0 : Math.round((feitos / total) * 100);
+
+  if (total === 0) {
+    progressoTexto.textContent = "Nenhum desejo ainda";
+  } else {
+    progressoTexto.textContent =
+      feitos + " de " + total + (total === 1 ? " desejo realizado" : " desejos realizados");
+  }
+  progressoPct.textContent = porcentagem + "%";
+  progressoBarra.setAttribute("aria-valuenow", porcentagem);
+  progressoPreenchido.style.width = porcentagem + "%";
+}
+
+const ICONE_CATEGORIA_DESEJO = {
+  viagem: "i-aviao",
+  comida: "i-garfo",
+  filme: "i-claquete",
+  experiencia: "i-estrela",
+  aleatorio: "i-dado",
+};
+
+function criarIconeSvg(idSimbolo, classe) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", classe);
+  svg.setAttribute("aria-hidden", "true");
+  const uso = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  uso.setAttribute("href", "#" + idSimbolo);
+  svg.appendChild(uso);
+  return svg;
+}
+
+function criarCartaoDesejo(desejo) {
+  const cartao = document.createElement("article");
+  cartao.className = "desejo cat-" + desejo.categoria + " " + desejo.status;
+
+  // Tag da categoria: pílula dourada com ícone
+  const tag = document.createElement("span");
+  tag.className = "desejo-tag";
+  tag.append(
+    criarIconeSvg(ICONE_CATEGORIA_DESEJO[desejo.categoria] || "i-dado", "icone-tag"),
+    document.createTextNode(CATEGORIAS_DESEJO[desejo.categoria] || desejo.categoria)
+  );
+
+  const titulo = document.createElement("h3");
+  titulo.className = "desejo-titulo";
+  titulo.textContent = desejo.titulo;
+
+  cartao.append(tag, titulo);
+
+  if (desejo.descricao) {
+    const descricao = document.createElement("p");
+    descricao.className = "desejo-descricao";
+    descricao.textContent = desejo.descricao;
+    cartao.appendChild(descricao);
+  }
+
+  // Rodapé: selo de status (clicável) + editar/excluir
+  const rodape = document.createElement("footer");
+  rodape.className = "desejo-rodape";
+
+  const proximo = STATUS_DESEJO[(STATUS_DESEJO.indexOf(desejo.status) + 1) % STATUS_DESEJO.length];
+  const botaoStatus = document.createElement("button");
+  botaoStatus.type = "button";
+  botaoStatus.title = "Clique para mudar para: " + ROTULO_STATUS[proximo];
+
+  if (desejo.status === "concluido") {
+    botaoStatus.className = "desejo-status selo-realizado"; // carimbo
+    botaoStatus.textContent = "Realizado";
+  } else {
+    botaoStatus.className = "desejo-status";
+    const marca =
+      desejo.status === "planejado"
+        ? criarIconeSvg("i-relogio", "icone-status")
+        : Object.assign(document.createElement("span"), { className: "ponto-status" });
+    marca.setAttribute("aria-hidden", "true");
+    botaoStatus.append(marca, document.createTextNode(ROTULO_STATUS[desejo.status]));
+  }
+  botaoStatus.addEventListener("click", () => {
+    botaoStatus.disabled = true;
+    mudarStatusDesejo(desejo, proximo);
+  });
+
+  const acoes = document.createElement("div");
+  acoes.className = "desejo-acoes";
+
+  // Atalho: pula direto para "realizado" (só em desejos ainda não realizados)
+  let linhaRealizar = null;
+  if (desejo.status !== "concluido") {
+    const botaoRealizar = document.createElement("button");
+    botaoRealizar.type = "button";
+    botaoRealizar.className = "acao-texto acao-realizar";
+    botaoRealizar.append(
+      criarIconeSvg("i-check", "icone-realizar"),
+      document.createTextNode("Marcar como realizado")
+    );
+    botaoRealizar.addEventListener("click", () => {
+      botaoRealizar.disabled = true;
+      mudarStatusDesejo(desejo, "concluido");
+    });
+    linhaRealizar = document.createElement("div");
+    linhaRealizar.className = "desejo-realizar";
+    linhaRealizar.appendChild(botaoRealizar);
+  }
+
+  acoes.append(
+    criarBotaoAcao("Editar", "", () => abrirEdicaoDesejo(desejo)),
+    criarBotaoAcao("Excluir", "perigo", () => abrirExclusaoDesejo(desejo))
+  );
+
+  rodape.append(botaoStatus, acoes);
+  if (linhaRealizar) {
+    rodape.appendChild(linhaRealizar);
+  }
+  cartao.appendChild(rodape);
+  return cartao;
+}
+
+async function mudarStatusDesejo(desejo, novoStatus) {
+  const { data, error } = await cliente
+    .from("desejos")
+    .update({ status: novoStatus })
+    .eq("id", desejo.id)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    statusDesejos.textContent =
+      "Não consegui mudar o status: " + (error ? error.message : "sem permissão");
+  }
+  await carregarDesejos();
+}
+
+// ---------- Filtro ----------
+const barraFiltroDesejos = document.getElementById("filtro-desejos");
+barraFiltroDesejos.addEventListener("click", (evento) => {
+  const botao = evento.target.closest("[data-filtro-desejo]");
+  if (!botao) return;
+
+  filtroDesejos = botao.dataset.filtroDesejo;
+  barraFiltroDesejos.querySelectorAll("[data-filtro-desejo]").forEach((outro) => {
+    outro.classList.toggle("ativo", outro === botao);
+  });
+  desenharDesejos();
+});
+
+// ---------- Novo / editar ----------
+document.getElementById("botao-novo-desejo").addEventListener("click", () => {
+  desejoEmEdicao = null;
+  formDesejo.reset();
+  erroDesejo.textContent = "";
+  tituloModalDesejo.textContent = "Novo desejo";
+  modalDesejo.showModal();
+});
+
+function abrirEdicaoDesejo(desejo) {
+  desejoEmEdicao = desejo;
+  formDesejo.reset();
+  erroDesejo.textContent = "";
+  tituloModalDesejo.textContent = "Editar desejo";
+  campoDesejoTitulo.value = desejo.titulo;
+  campoDesejoDescricao.value = desejo.descricao || "";
+  campoDesejoCategoria.value = desejo.categoria;
+  modalDesejo.showModal();
+}
+
+document.getElementById("botao-cancelar-desejo").addEventListener("click", () => {
+  modalDesejo.close();
+});
+
+formDesejo.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  erroDesejo.textContent = "";
+
+  const titulo = campoDesejoTitulo.value.trim();
+  if (!titulo) {
+    erroDesejo.textContent = "Dê um título ao desejo.";
+    return;
+  }
+
+  const campos = {
+    titulo: titulo,
+    descricao: campoDesejoDescricao.value.trim() || null,
+    categoria: campoDesejoCategoria.value,
+  };
+
+  botaoSalvarDesejo.disabled = true;
+  botaoSalvarDesejo.textContent = "Salvando...";
+
+  let erro;
+  if (desejoEmEdicao) {
+    const resposta = await cliente
+      .from("desejos")
+      .update(campos)
+      .eq("id", desejoEmEdicao.id)
+      .select("id");
+    erro = resposta.error || (resposta.data && resposta.data.length === 0 ? { message: "sem permissão" } : null);
+  } else {
+    const resposta = await cliente.from("desejos").insert(campos);
+    erro = resposta.error;
+  }
+
+  botaoSalvarDesejo.disabled = false;
+  botaoSalvarDesejo.textContent = "Salvar";
+
+  if (erro) {
+    erroDesejo.textContent = "Não consegui salvar: " + erro.message;
+    return;
+  }
+
+  modalDesejo.close();
+  await carregarDesejos();
+});
+
+// ---------- Excluir ----------
+function abrirExclusaoDesejo(desejo) {
+  desejoParaExcluir = desejo;
+  erroConfirmarDesejo.textContent = "";
+  document.getElementById("confirmar-desejo-texto").textContent =
+    "\u201C" + desejo.titulo + "\u201D vai sair da lista. Não dá para desfazer.";
+  modalConfirmarDesejo.showModal();
+}
+
+document.getElementById("botao-cancelar-exclusao-desejo").addEventListener("click", () => {
+  modalConfirmarDesejo.close();
+});
+
+document.getElementById("botao-confirmar-exclusao-desejo").addEventListener("click", async () => {
+  const { data, error } = await cliente
+    .from("desejos")
+    .delete()
+    .eq("id", desejoParaExcluir.id)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    erroConfirmarDesejo.textContent =
+      "Não consegui excluir: " + (error ? error.message : "sem permissão");
+    return;
+  }
+
+  modalConfirmarDesejo.close();
+  await carregarDesejos();
 });
