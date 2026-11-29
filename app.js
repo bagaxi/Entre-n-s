@@ -28,6 +28,13 @@ function irParaSecao(nome) {
     carregarCartas();
   }
 
+  // Ao abrir a playlist, busca as músicas; ao sair, esvazia (isso para os players)
+  if (nome === "playlist") {
+    carregarPlaylist();
+  } else {
+    pararPlayersPlaylist();
+  }
+
   // Ao abrir a lista de desejos, busca os desejos no banco
   if (nome === "desejos") {
     carregarDesejos();
@@ -1721,14 +1728,53 @@ document.querySelectorAll("dialog.modal").forEach((modal) => {
 
 // O banco guarda a palavra (chave); aqui ela vira emoji
 const REACOES_DESABAFO = [
-  { chave: "irritado", emoji: "😡", nome: "Raiva" },
-  { chave: "rindo", emoji: "😂", nome: "Risos" },
-  { chave: "desculpa", emoji: "🥺", nome: "Desculpa" },
-  { chave: "furioso", emoji: "🤬", nome: "Muito irritado" },
-  { chave: "olha", emoji: "🙄", nome: "Olha isso" },
-  { chave: "pipoca", emoji: "🍿", nome: "Assistindo a DR" },
+  // amor
   { chave: "amor", emoji: "❤️", nome: "Amor" },
+  { chave: "apaixonado", emoji: "🥰", nome: "Apaixonado" },
+  { chave: "amei", emoji: "😍", nome: "Amei" },
+  { chave: "beijo", emoji: "😘", nome: "Beijo" },
   { chave: "abraco", emoji: "🤗", nome: "Abraço" },
+  { chave: "coracao_partido", emoji: "💔", nome: "Coração partido" },
+  // riso e alegria
+  { chave: "rindo", emoji: "😂", nome: "Risos" },
+  { chave: "gargalhada", emoji: "🤣", nome: "Gargalhada" },
+  { chave: "sorriso", emoji: "😊", nome: "Sorriso" },
+  { chave: "piscadinha", emoji: "😉", nome: "Piscadinha" },
+  { chave: "festa", emoji: "🥳", nome: "Festa" },
+  { chave: "aliviado", emoji: "😌", nome: "Aliviado" },
+  // raiva
+  { chave: "irritado", emoji: "😡", nome: "Raiva" },
+  { chave: "furioso", emoji: "🤬", nome: "Muito irritado" },
+  { chave: "zangado", emoji: "😠", nome: "Zangado" },
+  { chave: "diabinho", emoji: "😈", nome: "Travesso" },
+  // tédio e cansaço
+  { chave: "olha", emoji: "🙄", nome: "Olha isso" },
+  { chave: "tedio", emoji: "😴", nome: "Tédio" },
+  { chave: "cansado", emoji: "😩", nome: "Cansado" },
+  { chave: "enjoado", emoji: "🤢", nome: "Eca" },
+  // tristeza
+  { chave: "choro", emoji: "😭", nome: "Chorando" },
+  { chave: "triste", emoji: "😢", nome: "Triste" },
+  { chave: "desculpa", emoji: "🥺", nome: "Desculpa" },
+  { chave: "vergonha", emoji: "😳", nome: "Vergonha" },
+  // surpresa
+  { chave: "surpreso", emoji: "😮", nome: "Surpreso" },
+  { chave: "chocado", emoji: "🤯", nome: "Chocado" },
+  { chave: "pensativo", emoji: "🤔", nome: "Pensando" },
+  { chave: "pipoca", emoji: "🍿", nome: "Assistindo a DR" },
+  { chave: "caveira", emoji: "💀", nome: "Morri" },
+  // gestos e coisas
+  { chave: "palmas", emoji: "👏", nome: "Palmas" },
+  { chave: "joinha", emoji: "👍", nome: "Joinha" },
+  { chave: "joinha_nao", emoji: "👎", nome: "Não curti" },
+  { chave: "forca", emoji: "💪", nome: "Força" },
+  { chave: "reza", emoji: "🙏", nome: "Por favor" },
+  { chave: "fogo", emoji: "🔥", nome: "Fogo" },
+  { chave: "estrela", emoji: "⭐", nome: "Estrela" },
+  { chave: "brilho", emoji: "✨", nome: "Brilho" },
+  { chave: "flor", emoji: "🌹", nome: "Flor" },
+  { chave: "presente", emoji: "🎁", nome: "Presente" },
+  { chave: "cafe", emoji: "☕", nome: "Café" },
 ];
 
 const listaDesabafosEl = document.getElementById("lista-desabafos");
@@ -1791,8 +1837,9 @@ function formatarDataDesabafo(valor) {
 function desenharDesabafos() {
   listaDesabafosEl.innerHTML = "";
 
+  fecharPainelReacoes();
   listaDesabafos.forEach((desabafo) => {
-    listaDesabafosEl.appendChild(criarCartaoDesabafo(desabafo));
+    listaDesabafosEl.appendChild(criarCartaoDesabafo(desabafo, true));
   });
 
   statusDesabafos.textContent =
@@ -1807,17 +1854,26 @@ function nomeDoAutor(email) {
   return (email || "").trim().toLowerCase() === EMAIL_PATRICK ? "Patrick" : "Luanna";
 }
 
-function criarCartaoDesabafo(desabafo) {
+// Inclinações leves e fixas: cada sticker sempre cai no mesmo ângulo
+const GIROS_STICKER = [-5, 3, -2, 5, -4, 2, 4, -3];
+
+function criarCartaoDesabafo(desabafo, animar) {
   const souAutor = desabafo.autor_id === meuIdDesabafo;
 
   // Container principal (position: relative no CSS)
   const cartao = document.createElement("article");
-  cartao.className = "desabafo" + (desabafo.resolvido ? " resolvido" : "");
+  cartao.className =
+    "desabafo" + (desabafo.resolvido ? " resolvido" : "") + (animar ? "" : " sem-entrada");
+  cartao.dataset.desabafoId = desabafo.id;
+
+  // Stickers: ficam "colados" no canto superior direito
+  cartao.appendChild(criarAreaStickers(desabafo));
 
   // Selo de carimbo (só aparece com a classe .resolvido)
   const selo = document.createElement("span");
   selo.className = "desabafo-selo";
   selo.textContent = "Resolvido";
+  cartao.appendChild(selo);
 
   // Cabeçalho: título (opcional) + linha de metadados
   const cabecalho = document.createElement("header");
@@ -1843,45 +1899,15 @@ function criarCartaoDesabafo(desabafo) {
   texto.className = "desabafo-texto";
   texto.textContent = desabafo.texto;
 
-  // Linha divisória
-  const divisor = document.createElement("hr");
-  divisor.className = "desabafo-divisor";
+  cartao.append(cabecalho, texto);
 
-  // Rodapé: barra de emojis + ações
-  const rodape = document.createElement("footer");
-  rodape.className = "desabafo-rodape";
-
-  const reacoes = document.createElement("div");
-  reacoes.className = "desabafo-reacoes";
-
-  REACOES_DESABAFO.forEach((reacao) => {
-    const dessa = listaReacoesDesabafo.filter(
-      (r) => r.desabafo_id === desabafo.id && r.emoji === reacao.chave
-    );
-    const euReagi = dessa.some((r) => r.user_id === meuIdDesabafo);
-
-    const botao = document.createElement("button");
-    botao.type = "button";
-    botao.className = "reacao";
-    botao.setAttribute("aria-pressed", euReagi ? "true" : "false");
-    botao.setAttribute("aria-label", reacao.nome + ": " + dessa.length);
-    botao.title = reacao.nome;
-
-    const emoji = document.createElement("span");
-    emoji.className = "reacao-emoji";
-    emoji.textContent = reacao.emoji;
-    const contador = document.createElement("span");
-    contador.className = "reacao-conta";
-    contador.textContent = dessa.length;
-    botao.append(emoji, contador);
-
-    botao.addEventListener("click", () => alternarReacao(desabafo.id, reacao.chave, euReagi, botao));
-    reacoes.appendChild(botao);
-  });
-  rodape.appendChild(reacoes);
-
-  // Ações só para quem escreveu
+  // Rodapé com as ações: só para quem escreveu
   if (souAutor) {
+    const divisor = document.createElement("hr");
+    divisor.className = "desabafo-divisor";
+
+    const rodape = document.createElement("footer");
+    rodape.className = "desabafo-rodape";
     const acoes = document.createElement("div");
     acoes.className = "desabafo-acoes";
     acoes.append(
@@ -1891,37 +1917,225 @@ function criarCartaoDesabafo(desabafo) {
       criarBotaoAcao("Excluir", "perigo", () => abrirExclusaoDesabafo(desabafo))
     );
     rodape.appendChild(acoes);
+    cartao.append(divisor, rodape);
   }
 
-  cartao.append(selo, cabecalho, texto, divisor, rodape);
   return cartao;
 }
 
-// Clicou no emoji: se já reagiu, remove; senão, adiciona
-async function alternarReacao(desabafoId, chave, euReagi, botao) {
-  botao.disabled = true;
+// Monta a área de stickers: botão "Adicionar reação" + um sticker para cada emoji usado
+function criarAreaStickers(desabafo) {
+  const area = document.createElement("div");
+  area.className = "desabafo-stickers";
 
+  // Botão de adicionar reação (carinha sorridente)
+  const botaoNovo = document.createElement("button");
+  botaoNovo.type = "button";
+  botaoNovo.className = "sticker-novo";
+  botaoNovo.title = "Adicionar reação";
+  botaoNovo.setAttribute("aria-label", "Adicionar reação");
+  botaoNovo.setAttribute("aria-haspopup", "dialog");
+  botaoNovo.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="10.2" r="1" fill="currentColor"/><circle cx="15" cy="10.2" r="1" fill="currentColor"/><path d="M8.5 14c1 1.5 2.1 2.2 3.5 2.2s2.5-.7 3.5-2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="sticker-novo-mais" aria-hidden="true">+</span>';
+  botaoNovo.addEventListener("click", (evento) => {
+    evento.stopPropagation();
+    alternarPainelReacoes(desabafo, botaoNovo);
+  });
+  area.appendChild(botaoNovo);
+
+  // Um sticker por emoji, do mais usado para o menos usado
+  const doDesabafo = listaReacoesDesabafo.filter((r) => r.desabafo_id === desabafo.id);
+  REACOES_DESABAFO.map((reacao, posicao) => ({
+    reacao: reacao,
+    posicao: posicao,
+    total: doDesabafo.filter((r) => r.emoji === reacao.chave).length,
+  }))
+    .filter((item) => item.total > 0)
+    .sort((a, b) => b.total - a.total || a.posicao - b.posicao)
+    .forEach(({ reacao, posicao, total }) => {
+      const minha = doDesabafo.some((r) => r.emoji === reacao.chave && r.user_id === meuIdDesabafo);
+
+      const sticker = document.createElement("button");
+      sticker.type = "button";
+      sticker.className = "sticker" + (minha ? " minha" : "");
+      sticker.style.setProperty("--giro", GIROS_STICKER[posicao % GIROS_STICKER.length] + "deg");
+      sticker.setAttribute("aria-pressed", minha ? "true" : "false");
+      sticker.setAttribute(
+        "aria-label",
+        reacao.nome + ": " + total + (minha ? ". Clique para remover a sua" : ". Clique para reagir também")
+      );
+      sticker.title = reacao.nome + (minha ? " (clique para remover a sua)" : " (clique para reagir também)");
+
+      const emoji = document.createElement("span");
+      emoji.className = "sticker-emoji";
+      emoji.textContent = reacao.emoji;
+      const contador = document.createElement("span");
+      contador.className = "sticker-conta";
+      contador.textContent = total;
+      sticker.append(emoji, contador);
+
+      // Clicar no sticker: remove a sua reação (se já era sua) ou cola a sua junto
+      sticker.addEventListener("click", () => alternarReacao(desabafo, reacao.chave));
+      area.appendChild(sticker);
+    });
+
+  return area;
+}
+
+// Troca só o cartão que mudou (sem recarregar a lista inteira nem repetir a animação de entrada)
+function redesenharCartaoDesabafo(desabafoId) {
+  const desabafo = listaDesabafos.find((d) => d.id === desabafoId);
+  const atual = [...listaDesabafosEl.children].find((el) => el.dataset.desabafoId === desabafoId);
+  if (desabafo && atual) {
+    atual.replaceWith(criarCartaoDesabafo(desabafo, false));
+  }
+}
+
+// ---------- Painel flutuante de emojis ----------
+const painelReacoes = document.getElementById("painel-reacoes");
+const gradePainelReacoes = document.getElementById("painel-reacoes-grade");
+let painelDesabafo = null; // desabafo para o qual o painel está aberto
+let painelAncora = null; // botão "Adicionar reação" que abriu o painel
+
+// Os 40 botões são criados uma única vez
+REACOES_DESABAFO.forEach((reacao) => {
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "painel-emoji";
+  botao.textContent = reacao.emoji;
+  botao.title = reacao.nome;
+  botao.setAttribute("aria-label", reacao.nome);
+  botao.dataset.chave = reacao.chave;
+  botao.addEventListener("click", () => {
+    const desabafo = painelDesabafo;
+    fecharPainelReacoes();
+    if (desabafo) {
+      alternarReacao(desabafo, reacao.chave);
+    }
+  });
+  gradePainelReacoes.appendChild(botao);
+});
+
+function fecharPainelReacoes() {
+  painelReacoes.classList.add("oculto");
+  painelDesabafo = null;
+  painelAncora = null;
+}
+
+function posicionarPainelReacoes() {
+  if (!painelAncora) return;
+  const ancora = painelAncora.getBoundingClientRect();
+  const largura = painelReacoes.offsetWidth;
+  const altura = painelReacoes.offsetHeight;
+  const margem = 8;
+
+  // Alinha a borda direita do painel com a do botão e não deixa sair da tela
+  let esquerda = ancora.right - largura;
+  esquerda = Math.max(margem, Math.min(esquerda, window.innerWidth - largura - margem));
+
+  // Abre embaixo do botão; se não couber, abre em cima
+  let topo = ancora.bottom + 8;
+  if (topo + altura > window.innerHeight - margem) {
+    topo = Math.max(margem, ancora.top - altura - 8);
+  }
+
+  painelReacoes.style.left = esquerda + "px";
+  painelReacoes.style.top = topo + "px";
+}
+
+function alternarPainelReacoes(desabafo, botaoAncora) {
+  // Clicar de novo no mesmo botão fecha o painel
+  if (painelAncora === botaoAncora && !painelReacoes.classList.contains("oculto")) {
+    fecharPainelReacoes();
+    return;
+  }
+
+  painelDesabafo = desabafo;
+  painelAncora = botaoAncora;
+
+  // Marca no painel os emojis com os quais você já reagiu neste desabafo
+  const minhas = listaReacoesDesabafo
+    .filter((r) => r.desabafo_id === desabafo.id && r.user_id === meuIdDesabafo)
+    .map((r) => r.emoji);
+  gradePainelReacoes.querySelectorAll(".painel-emoji").forEach((botao) => {
+    botao.setAttribute("aria-pressed", minhas.includes(botao.dataset.chave) ? "true" : "false");
+  });
+
+  painelReacoes.classList.remove("oculto");
+  posicionarPainelReacoes();
+}
+
+// Fecha ao clicar fora, ao apertar Esc, ao rolar a página ou ao girar/redimensionar a tela
+document.addEventListener("click", (evento) => {
+  if (!painelReacoes.classList.contains("oculto") && !painelReacoes.contains(evento.target)) {
+    fecharPainelReacoes();
+  }
+});
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape" && !painelReacoes.classList.contains("oculto")) {
+    const ancora = painelAncora;
+    fecharPainelReacoes();
+    if (ancora) ancora.focus();
+  }
+});
+window.addEventListener("scroll", fecharPainelReacoes, { passive: true });
+window.addEventListener("resize", fecharPainelReacoes);
+
+// ---------- Salvar / remover a reação ----------
+const reacoesPendentes = new Set();
+
+async function alternarReacao(desabafo, chave) {
+  const marca = desabafo.id + ":" + chave;
+  if (reacoesPendentes.has(marca)) return; // ignora cliques repetidos enquanto salva
+  reacoesPendentes.add(marca);
+
+  const jaReagi = listaReacoesDesabafo.some(
+    (r) => r.desabafo_id === desabafo.id && r.user_id === meuIdDesabafo && r.emoji === chave
+  );
+  const minhaReacao = { desabafo_id: desabafo.id, user_id: meuIdDesabafo, emoji: chave };
+  const mesma = (r) =>
+    r.desabafo_id === desabafo.id && r.user_id === meuIdDesabafo && r.emoji === chave;
+
+  // 1) Atualiza a tela na hora
+  if (jaReagi) {
+    listaReacoesDesabafo = listaReacoesDesabafo.filter((r) => !mesma(r));
+  } else {
+    listaReacoesDesabafo.push(minhaReacao);
+  }
+  redesenharCartaoDesabafo(desabafo.id);
+
+  // 2) Salva no banco
   let erro;
-  if (euReagi) {
+  if (jaReagi) {
     const resposta = await cliente
       .from("desabafo_reacoes")
       .delete()
-      .eq("desabafo_id", desabafoId)
+      .eq("desabafo_id", desabafo.id)
       .eq("user_id", meuIdDesabafo)
       .eq("emoji", chave);
     erro = resposta.error;
   } else {
     const resposta = await cliente
       .from("desabafo_reacoes")
-      .insert({ desabafo_id: desabafoId, emoji: chave });
+      .insert({ desabafo_id: desabafo.id, emoji: chave });
     erro = resposta.error;
+    if (erro && erro.code === "23505") erro = null; // já existia: tudo certo
   }
 
+  // 3) Se o banco recusou, desfaz o que foi mostrado
   if (erro) {
-    statusDesabafos.textContent = "Não consegui reagir: " + erro.message;
+    if (jaReagi) {
+      listaReacoesDesabafo.push(minhaReacao);
+    } else {
+      listaReacoesDesabafo = listaReacoesDesabafo.filter((r) => !mesma(r));
+    }
+    redesenharCartaoDesabafo(desabafo.id);
+    statusDesabafos.textContent = "Não consegui salvar a reação: " + erro.message;
+  } else {
+    statusDesabafos.textContent = "";
   }
-  // Recarrega para mostrar sempre o que está de fato no banco
-  await carregarDesabafos();
+
+  reacoesPendentes.delete(marca);
 }
 
 // Marcar / desmarcar como resolvido (só o autor consegue)
@@ -2339,3 +2553,474 @@ document.getElementById("botao-confirmar-exclusao-desejo").addEventListener("cli
   modalConfirmarDesejo.close();
   await carregarDesejos();
 });
+
+
+// =====================================================
+// MÚSICA DE FUNDO
+// O navegador não deixa tocar sozinho: só começa no clique.
+// As músicas tocam uma depois da outra e, ao fim da última,
+// voltam para a primeira (para sempre).
+// =====================================================
+
+// >>> LISTA DE MÚSICAS: escreva aqui o nome de cada arquivo (na ordem em que devem tocar).
+// Os arquivos ficam na mesma pasta do index.html. Para trocar, acrescentar ou tirar
+// uma música, é só mexer nesta lista (não esqueça das aspas e da vírgula).
+const MUSICAS = [
+  "musica1.mp3",
+  "musica2.mp3",
+  "musica3.mp3",
+  "musica4.mp3",
+  "musica5.mp3",
+  "musica6.mp3",
+  "musica7.mp3",
+  "musica8.mp3",
+];
+
+const musicaFundo = document.getElementById("musica-fundo");
+const botaoMusica = document.getElementById("botao-musica");
+
+musicaFundo.volume = 0.5; // 0 (mudo) a 1 (máximo)
+
+let faixaAtual = 0; // posição da música que está tocando (0 = primeira)
+let errosSeguidos = 0; // quantas músicas seguidas não foram encontradas
+
+function textoFaixa() {
+  return " (" + (faixaAtual + 1) + " de " + MUSICAS.length + ")";
+}
+
+function mostrarEstadoMusica(tocando) {
+  botaoMusica.classList.toggle("tocando", tocando);
+  botaoMusica.setAttribute("aria-pressed", tocando ? "true" : "false");
+  const rotulo = tocando ? "Pausar música" : "Tocar música";
+  botaoMusica.setAttribute("aria-label", rotulo);
+  botaoMusica.title = rotulo + (tocando ? textoFaixa() : "");
+}
+
+// Carrega a música da posição indicada e toca
+function tocarFaixa(posicao) {
+  faixaAtual = posicao;
+  musicaFundo.src = MUSICAS[faixaAtual];
+  musicaFundo.play().catch(() => {
+    // Se o arquivo não existir, o evento "error" abaixo pula para a próxima
+  });
+}
+
+function tocarProximaFaixa() {
+  tocarFaixa((faixaAtual + 1) % MUSICAS.length); // depois da última, volta à primeira
+}
+
+botaoMusica.addEventListener("click", () => {
+  if (botaoMusica.classList.contains("indisponivel")) {
+    return;
+  }
+
+  if (!musicaFundo.paused) {
+    musicaFundo.pause();
+  } else if (!musicaFundo.getAttribute("src")) {
+    tocarFaixa(0); // primeira vez: começa pela primeira música
+  } else {
+    musicaFundo.play().catch(() => {});
+  }
+});
+
+// Botões de voltar e pular
+function tocarFaixaAnterior() {
+  tocarFaixa((faixaAtual - 1 + MUSICAS.length) % MUSICAS.length); // antes da primeira, vai para a última
+}
+
+document.getElementById("botao-faixa-proxima").addEventListener("click", () => {
+  if (botaoMusica.classList.contains("indisponivel")) return;
+  errosSeguidos = 0;
+  tocarProximaFaixa();
+});
+
+document.getElementById("botao-faixa-anterior").addEventListener("click", () => {
+  if (botaoMusica.classList.contains("indisponivel")) return;
+  errosSeguidos = 0;
+  tocarFaixaAnterior();
+});
+
+// Acabou uma música: toca a próxima
+musicaFundo.addEventListener("ended", () => {
+  errosSeguidos = 0;
+  tocarProximaFaixa();
+});
+
+// O ícone sempre acompanha o que o áudio está de fato fazendo
+musicaFundo.addEventListener("play", () => mostrarEstadoMusica(true));
+musicaFundo.addEventListener("pause", () => {
+  if (!musicaFundo.ended) {
+    mostrarEstadoMusica(false); // (ao acabar uma música, o ícone continua em "tocando")
+  }
+});
+musicaFundo.addEventListener("playing", () => {
+  errosSeguidos = 0;
+  mostrarEstadoMusica(true);
+});
+
+// Arquivo não encontrado: pula para a próxima. Se NENHUMA for encontrada, avisa.
+musicaFundo.addEventListener("error", () => {
+  errosSeguidos++;
+  if (errosSeguidos >= MUSICAS.length) {
+    botaoMusica.classList.remove("tocando");
+    botaoMusica.classList.add("indisponivel");
+    botaoMusica.parentElement.classList.add("indisponivel");
+    botaoMusica.title = "Não achei nenhum arquivo de música na pasta do site";
+    return;
+  }
+  tocarProximaFaixa();
+});
+
+// Ao sair do site, a música para
+document.getElementById("botao-sair").addEventListener("click", () => {
+  musicaFundo.pause();
+});
+
+
+// =====================================================
+// NOSSA PLAYLIST (cartões Polaroid com player do Spotify)
+// =====================================================
+
+const listaPlaylistEl = document.getElementById("lista-playlist");
+const statusPlaylist = document.getElementById("playlist-status");
+const modalMusica = document.getElementById("modal-musica");
+const formMusica = document.getElementById("form-musica");
+const tituloModalMusica = document.getElementById("modal-titulo-musica");
+const campoMusicaTitulo = document.getElementById("musica-campo-titulo");
+const campoMusicaArtista = document.getElementById("musica-campo-artista");
+const campoMusicaCapa = document.getElementById("musica-campo-capa");
+const campoMusicaSpotify = document.getElementById("musica-campo-spotify");
+const campoMusicaLetra = document.getElementById("musica-campo-letra");
+const campoMusicaMemoria = document.getElementById("musica-campo-memoria");
+const erroMusica = document.getElementById("musica-form-erro");
+const botaoSalvarMusica = document.getElementById("botao-salvar-musica");
+const modalConfirmarMusica = document.getElementById("modal-confirmar-musica");
+const erroConfirmarMusica = document.getElementById("confirmar-musica-erro");
+
+let listaPlaylist = [];
+let meuIdPlaylist = null;
+let filtroPlaylist = "todas"; // todas | minhas | parceiro
+let nomeParceiroPlaylist = "Luanna";
+let musicaEmEdicao = null;
+let musicaParaExcluir = null;
+
+// Só aceitamos links de player do próprio Spotify (mesma regra do banco de dados)
+const REGEX_EMBED_SPOTIFY =
+  /^https:\/\/open\.spotify\.com\/embed\/(track|album|playlist|episode)\/[A-Za-z0-9]{10,40}$/;
+
+// Recebe o que a pessoa colou (código <iframe>, link normal ou link de embed)
+// e devolve o link limpo do player. Se não for do Spotify, devolve null.
+function extrairEmbedSpotify(texto) {
+  let candidato = texto.trim();
+
+  // Se colou o código <iframe ...>, pega só o endereço do src
+  if (/<iframe/i.test(candidato)) {
+    const achou = candidato.match(/src\s*=\s*["']([^"']+)["']/i);
+    candidato = achou ? achou[1] : "";
+  }
+
+  // Formato "spotify:track:ID"
+  let partes = candidato.match(/^spotify:(track|album|playlist|episode):([A-Za-z0-9]{10,40})$/);
+  if (!partes) {
+    // Links normais ou de embed (com ou sem "intl-xx" e com ou sem "?si=...")
+    partes = candidato.match(
+      /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(?:embed\/)?(track|album|playlist|episode)\/([A-Za-z0-9]{10,40})(?:[/?#].*)?$/
+    );
+  }
+  if (!partes) {
+    return null;
+  }
+  return "https://open.spotify.com/embed/" + partes[1] + "/" + partes[2];
+}
+
+async function carregarPlaylist() {
+  statusPlaylist.textContent = "Carregando...";
+
+  const { data: sessao } = await cliente.auth.getSession();
+  meuIdPlaylist = sessao.session ? sessao.session.user.id : null;
+
+  // O filtro mostra o nome da outra pessoa: o Patrick vê "Luanna" e a Luanna vê "Patrick"
+  const meuEmail = sessao.session ? sessao.session.user.email : "";
+  nomeParceiroPlaylist = nomeDoAutor(meuEmail) === "Patrick" ? "Luanna" : "Patrick";
+  document.getElementById("filtro-playlist-parceiro").textContent = nomeParceiroPlaylist;
+
+  const { data, error } = await cliente
+    .from("playlist")
+    .select("id, titulo, artista, capa_url, spotify_embed, letra_trecho, memoria, autor_id, criado_em")
+    .order("criado_em", { ascending: false });
+
+  if (error) {
+    statusPlaylist.textContent = "Não consegui carregar a playlist: " + error.message;
+    return;
+  }
+
+  listaPlaylist = data;
+  desenharPlaylist();
+}
+
+// Esvazia a lista (assim o Spotify para de tocar quando você sai da seção)
+function pararPlayersPlaylist() {
+  listaPlaylistEl.innerHTML = "";
+}
+
+function desenharPlaylist() {
+  let visiveis = listaPlaylist;
+  if (filtroPlaylist === "minhas") {
+    visiveis = listaPlaylist.filter((m) => m.autor_id === meuIdPlaylist);
+  } else if (filtroPlaylist === "parceiro") {
+    visiveis = listaPlaylist.filter((m) => m.autor_id !== meuIdPlaylist);
+  }
+
+  listaPlaylistEl.innerHTML = "";
+  visiveis.forEach((musica) => listaPlaylistEl.appendChild(criarCartaoMusica(musica)));
+
+  if (listaPlaylist.length === 0) {
+    statusPlaylist.textContent = "A playlist está vazia. Que tal adicionar a primeira música?";
+  } else if (visiveis.length === 0) {
+    statusPlaylist.textContent =
+      filtroPlaylist === "minhas"
+        ? "Você ainda não adicionou nenhuma música."
+        : nomeParceiroPlaylist + " ainda não adicionou nenhuma música.";
+  } else {
+    statusPlaylist.textContent = "";
+  }
+}
+
+function criarCapaPadrao() {
+  const caixa = document.createElement("div");
+  caixa.className = "polaroid-sem-capa";
+  caixa.innerHTML =
+    '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.6"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>';
+  return caixa;
+}
+
+function criarCartaoMusica(musica) {
+  const souAutor = musica.autor_id === meuIdPlaylist;
+
+  const cartao = document.createElement("article");
+  cartao.className = "polaroid";
+
+  const fita = document.createElement("span");
+  fita.className = "polaroid-fita";
+  fita.setAttribute("aria-hidden", "true");
+
+  // A "foto": capa do álbum
+  const foto = document.createElement("div");
+  foto.className = "polaroid-foto";
+  if (musica.capa_url && /^https?:\/\//i.test(musica.capa_url)) {
+    const imagem = document.createElement("img");
+    imagem.alt = "Capa de " + musica.titulo;
+    imagem.referrerPolicy = "no-referrer";
+    imagem.addEventListener("error", () => imagem.replaceWith(criarCapaPadrao()));
+    imagem.src = musica.capa_url;
+    foto.appendChild(imagem);
+  } else {
+    foto.appendChild(criarCapaPadrao());
+  }
+
+  // A legenda
+  const legenda = document.createElement("div");
+  legenda.className = "polaroid-legenda";
+
+  const titulo = document.createElement("h3");
+  titulo.className = "polaroid-titulo";
+  titulo.textContent = musica.titulo;
+  legenda.appendChild(titulo);
+
+  if (musica.artista) {
+    const artista = document.createElement("p");
+    artista.className = "polaroid-artista";
+    artista.textContent = musica.artista;
+    legenda.appendChild(artista);
+  }
+
+  if (musica.letra_trecho) {
+    const letra = document.createElement("blockquote");
+    letra.className = "polaroid-letra";
+    letra.textContent = musica.letra_trecho;
+    legenda.appendChild(letra);
+  }
+
+  if (musica.memoria) {
+    const memoria = document.createElement("div");
+    memoria.className = "polaroid-memoria";
+    const rotulo = document.createElement("span");
+    rotulo.className = "polaroid-rotulo";
+    rotulo.textContent = "Por que essa música?";
+    const texto = document.createElement("p");
+    texto.textContent = musica.memoria;
+    memoria.append(rotulo, texto);
+    legenda.appendChild(memoria);
+  }
+
+  // Player do Spotify: o iframe é montado aqui, só com um endereço validado
+  if (musica.spotify_embed && REGEX_EMBED_SPOTIFY.test(musica.spotify_embed)) {
+    const player = document.createElement("iframe");
+    player.className = "polaroid-player";
+    player.title = "Player do Spotify: " + musica.titulo;
+    player.height = "80";
+    player.setAttribute("loading", "lazy");
+    player.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+    player.src = musica.spotify_embed;
+    legenda.appendChild(player);
+  }
+
+  // Editar / Excluir (só nas suas músicas)
+  if (souAutor) {
+    const acoes = document.createElement("div");
+    acoes.className = "polaroid-acoes";
+    [["Editar", () => abrirEdicaoMusica(musica)], ["Excluir", () => abrirExclusaoMusica(musica)]].forEach(
+      ([rotuloAcao, aoClicar]) => {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "acao-polaroid";
+        botao.textContent = rotuloAcao;
+        botao.addEventListener("click", aoClicar);
+        acoes.appendChild(botao);
+      }
+    );
+    legenda.appendChild(acoes);
+  }
+
+  cartao.append(fita, foto, legenda);
+  return cartao;
+}
+
+// ---------- Filtro ----------
+const barraFiltroPlaylist = document.getElementById("filtro-playlist");
+barraFiltroPlaylist.addEventListener("click", (evento) => {
+  const botao = evento.target.closest("[data-filtro-playlist]");
+  if (!botao) return;
+
+  filtroPlaylist = botao.dataset.filtroPlaylist;
+  barraFiltroPlaylist.querySelectorAll("[data-filtro-playlist]").forEach((outro) => {
+    outro.classList.toggle("ativo", outro === botao);
+  });
+  desenharPlaylist();
+});
+
+// ---------- Adicionar / editar ----------
+document.getElementById("botao-nova-musica").addEventListener("click", () => {
+  musicaEmEdicao = null;
+  formMusica.reset();
+  erroMusica.textContent = "";
+  tituloModalMusica.textContent = "Nova música";
+  modalMusica.showModal();
+});
+
+function abrirEdicaoMusica(musica) {
+  musicaEmEdicao = musica;
+  formMusica.reset();
+  erroMusica.textContent = "";
+  tituloModalMusica.textContent = "Editar música";
+  campoMusicaTitulo.value = musica.titulo;
+  campoMusicaArtista.value = musica.artista || "";
+  campoMusicaCapa.value = musica.capa_url || "";
+  campoMusicaSpotify.value = musica.spotify_embed || "";
+  campoMusicaLetra.value = musica.letra_trecho || "";
+  campoMusicaMemoria.value = musica.memoria || "";
+  modalMusica.showModal();
+}
+
+document.getElementById("botao-cancelar-musica").addEventListener("click", () => {
+  modalMusica.close();
+});
+
+formMusica.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  erroMusica.textContent = "";
+
+  const titulo = campoMusicaTitulo.value.trim();
+  if (!titulo) {
+    erroMusica.textContent = "Escreva o título da música.";
+    return;
+  }
+
+  // Capa: só links http/https
+  const capa = campoMusicaCapa.value.trim();
+  if (capa && !/^https?:\/\/\S+$/i.test(capa)) {
+    erroMusica.textContent = "O link da capa precisa começar com https://";
+    return;
+  }
+
+  // Spotify: aceita o código <iframe> ou o link, e guarda só o link limpo do player
+  let embed = null;
+  const textoSpotify = campoMusicaSpotify.value.trim();
+  if (textoSpotify) {
+    embed = extrairEmbedSpotify(textoSpotify);
+    if (!embed) {
+      erroMusica.textContent =
+        "Não reconheci esse código do Spotify. Cole o código de incorporação ou o link da música (open.spotify.com).";
+      return;
+    }
+  }
+
+  const campos = {
+    titulo: titulo,
+    artista: campoMusicaArtista.value.trim() || null,
+    capa_url: capa || null,
+    spotify_embed: embed,
+    letra_trecho: campoMusicaLetra.value.trim() || null,
+    memoria: campoMusicaMemoria.value.trim() || null,
+  };
+
+  botaoSalvarMusica.disabled = true;
+  botaoSalvarMusica.textContent = "Salvando...";
+
+  let erro;
+  if (musicaEmEdicao) {
+    const resposta = await cliente
+      .from("playlist")
+      .update(campos)
+      .eq("id", musicaEmEdicao.id)
+      .select("id");
+    erro = resposta.error || (resposta.data && resposta.data.length === 0 ? { message: "sem permissão" } : null);
+  } else {
+    const resposta = await cliente.from("playlist").insert(campos);
+    erro = resposta.error;
+  }
+
+  botaoSalvarMusica.disabled = false;
+  botaoSalvarMusica.textContent = "Salvar";
+
+  if (erro) {
+    erroMusica.textContent = "Não consegui salvar: " + erro.message;
+    return;
+  }
+
+  modalMusica.close();
+  await carregarPlaylist();
+});
+
+// ---------- Excluir (só o autor) ----------
+function abrirExclusaoMusica(musica) {
+  musicaParaExcluir = musica;
+  erroConfirmarMusica.textContent = "";
+  document.getElementById("confirmar-musica-texto").textContent =
+    "\u201C" + musica.titulo + "\u201D vai sair da playlist. Não dá para desfazer.";
+  modalConfirmarMusica.showModal();
+}
+
+document.getElementById("botao-cancelar-exclusao-musica").addEventListener("click", () => {
+  modalConfirmarMusica.close();
+});
+
+document.getElementById("botao-confirmar-exclusao-musica").addEventListener("click", async () => {
+  const { data, error } = await cliente
+    .from("playlist")
+    .delete()
+    .eq("id", musicaParaExcluir.id)
+    .select("id");
+
+  if (error || !data || data.length === 0) {
+    erroConfirmarMusica.textContent =
+      "Não consegui excluir: " + (error ? error.message : "sem permissão");
+    return;
+  }
+
+  modalConfirmarMusica.close();
+  await carregarPlaylist();
+});
+
+// Ao sair do site, esvazia a lista (para o Spotify)
+document.getElementById("botao-sair").addEventListener("click", pararPlayersPlaylist);

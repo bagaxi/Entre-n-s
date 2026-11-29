@@ -22,7 +22,7 @@
     <main class="cartao">
       <h1>Entre Nós</h1>
       <p class="frase">Um espaço só nosso</p>
-      <hr class="divisor">
+      <div class="divisor-ornamental" aria-hidden="true"></div>
 
       <form id="form-login">
         <label for="email">E-mail</label>
@@ -71,6 +71,8 @@
           <h1 id="titulo-site">Entre Nós</h1>
           <p id="mensagem-boas-vindas" class="frase">Um espaço só nosso</p>
         </div>
+
+        <div class="divisor-ornamental" aria-hidden="true"></div>
 
         <!-- Contador em tempo real -->
         <div class="contador">
@@ -184,6 +186,7 @@
       <section class="secao" data-secao="linha-do-tempo">
         <h2 class="titulo-secao">Nossa Linha do Tempo</h2>
         <p class="frase centralizado">Os momentos que contam a nossa história</p>
+        <div class="divisor-ornamental" aria-hidden="true"></div>
 
         <div class="acoes-secao">
           <button type="button" id="botao-novo-momento" class="botao-mini">Adicionar momento</button>
@@ -197,6 +200,7 @@
       <section class="secao" data-secao="galeria">
         <h2 class="titulo-secao" id="galeria-titulo">Galeria de Fotos</h2>
         <p class="frase centralizado" id="galeria-subtitulo">Os dias que queremos guardar</p>
+        <div class="divisor-ornamental" aria-hidden="true"></div>
 
         <!-- Aparece só quando um álbum está aberto -->
         <div id="barra-album" class="barra-album oculto">
@@ -231,6 +235,7 @@
       <section class="secao" data-secao="capsula">
         <h2 class="titulo-secao">Cápsula do Tempo</h2>
         <p class="frase centralizado">Palavras guardadas para o momento certo</p>
+        <div class="divisor-ornamental" aria-hidden="true"></div>
 
         <div class="acoes-secao">
           <button type="button" id="botao-nova-carta" class="botao-mini">Escrever carta</button>
@@ -263,6 +268,7 @@
       <section class="secao" data-secao="desejos">
         <h2 class="titulo-secao">Lista de Desejos</h2>
         <p class="frase centralizado">Tudo o que a gente ainda vai viver</p>
+        <div class="divisor-ornamental" aria-hidden="true"></div>
 
         <!-- Barra de progresso -->
         <div class="progresso" id="desejos-progresso">
@@ -294,6 +300,7 @@
       <section class="secao" data-secao="desabafo">
         <h2 class="titulo-secao">Caixinha de Desabafo</h2>
         <p class="frase centralizado">Tire o peso do peito. Aqui ninguém comenta, só reage.</p>
+        <div class="divisor-ornamental" aria-hidden="true"></div>
 
         <div class="acoes-secao">
           <button type="button" id="botao-novo-desabafo" class="botao-mini">Novo desabafo</button>
@@ -303,9 +310,25 @@
         <div id="lista-desabafos" class="desabafos"></div>
       </section>
 
+      <!-- ================= SEÇÃO: NOSSA PLAYLIST ================= -->
       <section class="secao" data-secao="playlist">
         <h2 class="titulo-secao">Nossa Playlist</h2>
-        <p class="frase centralizado">Em breve.</p>
+        <p class="frase centralizado">As músicas que contam a nossa história</p>
+        <div class="divisor-ornamental" aria-hidden="true"></div>
+
+        <div class="acoes-secao">
+          <button type="button" id="botao-nova-musica" class="botao-mini">Adicionar música</button>
+        </div>
+
+        <!-- Filtro por autor -->
+        <div id="filtro-playlist" class="filtro-cartas" role="group" aria-label="Filtrar músicas">
+          <button type="button" data-filtro-playlist="todas" class="ativo">Todas</button>
+          <button type="button" data-filtro-playlist="minhas">Minhas</button>
+          <button type="button" data-filtro-playlist="parceiro" id="filtro-playlist-parceiro">Luanna</button>
+        </div>
+
+        <p id="playlist-status" class="status-secao"></p>
+        <div id="lista-playlist" class="playlist"></div>
       </section>
 
     </main>
@@ -604,9 +627,84 @@
       </div>
     </dialog>
 
+    <!-- Janela para adicionar / editar uma música -->
+    <dialog id="modal-musica" class="modal">
+      <form id="form-musica">
+        <h2 class="modal-titulo" id="modal-titulo-musica">Nova música</h2>
+
+        <label for="musica-campo-titulo">Título da música</label>
+        <input type="text" id="musica-campo-titulo" maxlength="100" required autocomplete="off">
+
+        <label for="musica-campo-artista">Artista</label>
+        <input type="text" id="musica-campo-artista" maxlength="100" autocomplete="off">
+
+        <label for="musica-campo-capa">URL da capa (imagem)</label>
+        <input type="text" id="musica-campo-capa" maxlength="1000" placeholder="https://..." autocomplete="off">
+
+        <label for="musica-campo-spotify">Player do Spotify</label>
+        <textarea id="musica-campo-spotify" rows="3" maxlength="2000" placeholder="Cole aqui o código de incorporação ou o link da música"></textarea>
+        <p class="dica">No Spotify: clique nos três pontinhos da música, depois Compartilhar, Incorporar música e Copiar. Pode colar o código inteiro ou só o link.</p>
+
+        <label for="musica-campo-letra">Trecho da letra</label>
+        <textarea id="musica-campo-letra" rows="3" maxlength="500" placeholder="Aquele pedacinho que é a cara de vocês"></textarea>
+
+        <label for="musica-campo-memoria">Por que essa música?</label>
+        <textarea id="musica-campo-memoria" rows="3" maxlength="500" placeholder="Ex.: Tocava no carro quando fomos à praia"></textarea>
+
+        <div class="modal-acoes">
+          <button type="button" id="botao-cancelar-musica" class="botao-mini">Cancelar</button>
+          <button type="submit" id="botao-salvar-musica" class="botao">Salvar</button>
+        </div>
+        <p id="musica-form-erro" class="erro" role="alert"></p>
+      </form>
+    </dialog>
+
+    <!-- Janela de confirmação para excluir uma música -->
+    <dialog id="modal-confirmar-musica" class="modal">
+      <div class="modal-corpo">
+        <h2 class="modal-titulo">Excluir música?</h2>
+        <p id="confirmar-musica-texto" class="modal-texto"></p>
+
+        <div class="modal-acoes">
+          <button type="button" id="botao-cancelar-exclusao-musica" class="botao-mini">Cancelar</button>
+          <button type="button" id="botao-confirmar-exclusao-musica" class="botao botao-perigo">Excluir</button>
+        </div>
+        <p id="confirmar-musica-erro" class="erro" role="alert"></p>
+      </div>
+    </dialog>
+
+    <!-- Painel flutuante de emojis (aparece ao clicar em "Adicionar reação" num desabafo) -->
+    <div id="painel-reacoes" class="painel-reacoes oculto" role="dialog" aria-label="Escolha uma reação">
+      <p class="painel-reacoes-titulo">Reagir com</p>
+      <div id="painel-reacoes-grade" class="painel-reacoes-grade"></div>
+    </div>
+
     <footer class="rodape">
       <p id="email-logado"></p>
     </footer>
+
+    <!-- Música de fundo: só toca depois que alguém clica no botão. A lista de músicas fica no app.js -->
+    <audio id="musica-fundo" preload="none"></audio>
+    <div class="player-musica">
+      <button type="button" id="botao-faixa-anterior" class="botao-faixa" aria-label="Música anterior" title="Música anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6.5v11l-8.5-5.5z" fill="currentColor"/></svg>
+      </button>
+      <button type="button" id="botao-musica" class="botao-musica" aria-label="Tocar música" aria-pressed="false" title="Tocar música">
+        <!-- Disco de vinil (gira quando está tocando) -->
+        <svg class="musica-disco" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <circle cx="24" cy="24" r="17.5" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.55"/>
+          <circle cx="24" cy="24" r="13.5" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.4"/>
+          <path d="M24 5a19 19 0 0 1 16 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
+        </svg>
+        <!-- Ícone do centro: play ou pause -->
+        <svg class="musica-icone icone-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11l9-5.5z" fill="currentColor"/></svg>
+        <svg class="musica-icone icone-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5v11M15.5 6.5v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" id="botao-faixa-proxima" class="botao-faixa" aria-label="Próxima música" title="Próxima música">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 6.5v11l8.5-5.5z" fill="currentColor"/></svg>
+      </button>
+    </div>
   </div>
 
   <!-- Ícones reaproveitáveis da Lista de Desejos (escondidos; os cartões só "chamam" eles) -->
